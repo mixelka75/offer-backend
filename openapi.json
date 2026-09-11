@@ -1,0 +1,1733 @@
+{
+  "components": {
+    "schemas": {
+      "AIInput": {
+        "additionalProperties": false,
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "letter": {
+            "type": "string"
+          },
+          "previousId": {
+            "type": "string"
+          },
+          "response": {
+            "type": "string"
+          },
+          "resumeId": {
+            "type": "string"
+          },
+          "resumeVersion": {
+            "type": "integer"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
+      "Application": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "letter": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "response": {
+            "type": "string"
+          },
+          "resumeId": {
+            "type": "string"
+          },
+          "resumeVersion": {
+            "type": "integer"
+          },
+          "stage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "jobId",
+          "resumeId",
+          "resumeVersion",
+          "stage",
+          "letter",
+          "response",
+          "note"
+        ],
+        "type": "object"
+      },
+      "Catalog": {
+        "additionalProperties": false,
+        "properties": {
+          "directions": {
+            "items": {
+              "$ref": "#/components/schemas/Direction"
+            },
+            "type": "array"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "type": "array"
+          },
+          "resumes": {
+            "items": {
+              "$ref": "#/components/schemas/Resume"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "directions",
+          "jobs",
+          "resumes"
+        ],
+        "type": "object"
+      },
+      "Command": {
+        "additionalProperties": false,
+        "properties": {
+          "application": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Application"
+              }
+            ],
+            "nullable": true
+          },
+          "job": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Job"
+              }
+            ],
+            "nullable": true
+          },
+          "legacy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/State"
+              }
+            ],
+            "nullable": true
+          },
+          "profile": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              }
+            ],
+            "nullable": true
+          },
+          "resume": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Resume"
+              }
+            ],
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "step": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
+      },
+      "Direction": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description"
+        ],
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "detail",
+          "kind",
+          "sources"
+        ],
+        "type": "object"
+      },
+      "Job": {
+        "additionalProperties": false,
+        "properties": {
+          "company": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "educational": {
+            "type": "boolean"
+          },
+          "experience": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "salary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "title",
+          "company",
+          "description",
+          "requirements",
+          "experience",
+          "format",
+          "salary",
+          "url",
+          "educational"
+        ],
+        "type": "object"
+      },
+      "Message": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
+        "type": "object"
+      },
+      "Profile": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "string"
+          },
+          "interests": {
+            "type": "string"
+          },
+          "learning": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "salary": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "direction",
+          "skills",
+          "experience",
+          "interests",
+          "city",
+          "schedule",
+          "salary",
+          "learning"
+        ],
+        "type": "object"
+      },
+      "Recommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "type": "string"
+          },
+          "gaps": {
+            "type": "string"
+          },
+          "readiness": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tasks": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction",
+          "reason",
+          "readiness",
+          "tasks",
+          "gaps"
+        ],
+        "type": "object"
+      },
+      "Report": {
+        "additionalProperties": false,
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array"
+          },
+          "resumeId": {
+            "type": "string"
+          },
+          "resumeVersion": {
+            "type": "integer"
+          },
+          "sourceTexts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceTexts",
+          "id",
+          "kind",
+          "jobId",
+          "resumeId",
+          "resumeVersion",
+          "summary",
+          "findings",
+          "steps",
+          "questions",
+          "recommendations",
+          "message",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "Resume": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed": {
+            "type": "boolean"
+          },
+          "contacts": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "education": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "name",
+          "direction",
+          "summary",
+          "skills",
+          "experience",
+          "education",
+          "contacts",
+          "confirmed"
+        ],
+        "type": "object"
+      },
+      "Simulation": {
+        "additionalProperties": false,
+        "properties": {
+          "coverLetter": {
+            "type": "string"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array"
+          },
+          "previousId": {
+            "type": "string"
+          },
+          "report": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Report"
+              }
+            ],
+            "nullable": true
+          },
+          "resume": {
+            "$ref": "#/components/schemas/Resume"
+          }
+        },
+        "required": [
+          "id",
+          "job",
+          "resume",
+          "coverLetter",
+          "messages",
+          "finished",
+          "report",
+          "previousId"
+        ],
+        "type": "object"
+      },
+      "State": {
+        "additionalProperties": false,
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/Application"
+            },
+            "type": "array"
+          },
+          "completedSteps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "type": "array"
+          },
+          "legacyImported": {
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/Report"
+            },
+            "type": "array"
+          },
+          "resumes": {
+            "items": {
+              "$ref": "#/components/schemas/Resume"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "simulations": {
+            "items": {
+              "$ref": "#/components/schemas/Simulation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "profile",
+          "resumes",
+          "jobs",
+          "reports",
+          "simulations",
+          "applications",
+          "completedSteps",
+          "legacyImported"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "REST API Go-бэкенда. Авторизация Bearer. Данные пользователя доступны только владельцу. Команды принимают revision; при 409 обновить state, не теряя локальный черновик. Отсутствие API-ключа не включает фиктивный ИИ.",
+    "title": "Оффер API",
+    "version": "0.2.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "security": [],
+        "summary": "Готовность БД и наличие ключа модели"
+      }
+    },
+    "/v1/account": {
+      "delete": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Удалить пользователя и данные; обезличенный расход остаётся в общем бюджете"
+      }
+    },
+    "/v1/ai/compare": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "ИИ: compare"
+      }
+    },
+    "/v1/ai/discovery": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "ИИ: discovery"
+      }
+    },
+    "/v1/ai/hint": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "ИИ: hint"
+      }
+    },
+    "/v1/ai/message": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "ИИ: message"
+      }
+    },
+    "/v1/ai/rejection": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "ИИ: rejection"
+      }
+    },
+    "/v1/ai/resume": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "ИИ: resume"
+      }
+    },
+    "/v1/ai/start": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "ИИ: start"
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "login": {
+                    "pattern": "^[a-z0-9_]{3,32}$",
+                    "type": "string"
+                  },
+                  "password": {
+                    "format": "password",
+                    "maxLength": 128,
+                    "minLength": 10,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "login",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "login": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "userId",
+                    "login"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "security": [],
+        "summary": "login"
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "login": {
+                    "pattern": "^[a-z0-9_]{3,32}$",
+                    "type": "string"
+                  },
+                  "password": {
+                    "format": "password",
+                    "maxLength": 128,
+                    "minLength": 10,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "login",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "login": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "userId",
+                    "login"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "security": [],
+        "summary": "register"
+      }
+    },
+    "/v1/catalog": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "security": [],
+        "summary": "12 направлений, 36 учебных вакансий, 24 примера резюме"
+      }
+    },
+    "/v1/commands/application": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Изменить application с проверкой revision; resume создаёт новую неизменяемую версию"
+      }
+    },
+    "/v1/commands/job": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Изменить job с проверкой revision; resume создаёт новую неизменяемую версию"
+      }
+    },
+    "/v1/commands/legacy": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Изменить legacy с проверкой revision; resume создаёт новую неизменяемую версию"
+      }
+    },
+    "/v1/commands/profile": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Изменить profile с проверкой revision; resume создаёт новую неизменяемую версию"
+      }
+    },
+    "/v1/commands/resume": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Изменить resume с проверкой revision; resume создаёт новую неизменяемую версию"
+      }
+    },
+    "/v1/commands/step": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Изменить step с проверкой revision; resume создаёт новую неизменяемую версию"
+      }
+    },
+    "/v1/resumes/import": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Извлечь текст PDF/DOCX/TXT; не сохраняет резюме"
+      }
+    },
+    "/v1/session": {
+      "delete": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Отозвать текущую сессию"
+      }
+    },
+    "/v1/state": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Полный прогресс текущего пользователя и revision"
+      }
+    },
+    "/v1/usage": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "summary": "Фактический расход плюс незавершённые резервы; месяцы и дни UTC"
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080"
+    }
+  ]
+}

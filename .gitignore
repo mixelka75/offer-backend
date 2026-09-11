@@ -1,0 +1,6 @@
+.env
+.tooling/
+bin/
+coverage.out
+eval/results*.json
+backups/

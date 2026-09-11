@@ -1,0 +1,30 @@
+name: offer
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: offer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-offer_local_only}
+      POSTGRES_DB: offer
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["offer_pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U offer -d offer"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://offer:${POSTGRES_PASSWORD:-offer_local_only}@db:5432/offer?sslmode=disable
+      LISTEN_ADDR: 0.0.0.0:8080
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-v4-flash-0731}
+      AI_GLOBAL_MONTH_USD: ${AI_GLOBAL_MONTH_USD:-10}
+      AI_USER_MONTH_USD: ${AI_USER_MONTH_USD:-0.50}
+      AI_USER_DAILY_REQUESTS: ${AI_USER_DAILY_REQUESTS:-30}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  offer_pg:
