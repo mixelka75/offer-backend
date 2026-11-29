@@ -15,11 +15,32 @@ var (
 	ErrUnknownCommand = shareddomain.NewError(shareddomain.ErrNotFound, "Действие не найдено")
 	ErrUnknownStage   = shareddomain.NewError(shareddomain.ErrValidation, "Неизвестный этап")
 	ErrStateTooLarge  = shareddomain.NewError(shareddomain.ErrTooLarge, "Слишком много сохранённых данных")
-	ErrNotPortedYet   = shareddomain.NewError(shareddomain.ErrNotImplemented, "Ещё не перенесено в новую архитектуру")
+
+	ErrNoProfile       = shareddomain.NewError(shareddomain.ErrValidation, "Нет профиля")
+	ErrProfileTooLarge = shareddomain.NewError(shareddomain.ErrValidation, "Профиль слишком большой")
+	ErrNoResumeTitle   = shareddomain.NewError(shareddomain.ErrValidation, "Назовите резюме")
+	ErrResumeTooLarge  = shareddomain.NewError(shareddomain.ErrValidation, "Резюме слишком большое")
+	ErrJobIncomplete   = shareddomain.NewError(
+		shareddomain.ErrValidation,
+		"Добавьте название и описание вакансии",
+	)
+	ErrJobTooLarge    = shareddomain.NewError(shareddomain.ErrValidation, "Вакансия слишком большая")
+	ErrJobURL         = shareddomain.NewError(shareddomain.ErrValidation, "Проверьте ссылку")
+	ErrNoApplication  = shareddomain.NewError(shareddomain.ErrValidation, "Нет отклика")
+	ErrNoStep         = shareddomain.NewError(shareddomain.ErrValidation, "Нет шага")
+	ErrLegacyImported = shareddomain.NewError(
+		shareddomain.ErrConflict,
+		"Перенос уже выполнен или данные отсутствуют",
+	)
 )
 
-// MaxStateBytes — предел размера всего состояния пользователя в JSON.
-const MaxStateBytes = 4 * 1024 * 1024
+// Пределы размеров в JSON-байтах.
+const (
+	MaxStateBytes   = 4 * 1024 * 1024
+	MaxProfileBytes = 40_000
+	MaxResumeBytes  = 100_000
+	MaxJobBytes     = 60_000
+)
 
 var ApplicationStages = []string{"Сохранено", "Отклик", "Собеседование", "Тестовое", "Предложение", "Отказ"}
 

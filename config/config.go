@@ -58,6 +58,8 @@ type ImportConfig struct {
 	MaxFileBytes int64         `env:"IMPORT_MAX_FILE_BYTES" envDefault:"5242880" validate:"gte=1"`
 	MaxPages     int           `env:"IMPORT_MAX_PAGES" envDefault:"20" validate:"gte=1"`
 	Timeout      time.Duration `env:"IMPORT_TIMEOUT" envDefault:"30s" validate:"gt=0"`
+	// LibreOfficeBin — на macOS: /Applications/LibreOffice.app/Contents/MacOS/soffice.
+	LibreOfficeBin string `env:"LIBREOFFICE_BIN" envDefault:"libreoffice" validate:"required"`
 }
 
 // Load подхватывает .env (если файл есть), разбирает окружение и проверяет значения.

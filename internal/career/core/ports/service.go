@@ -10,6 +10,8 @@ type Service interface {
 	// GetState — состояние текущего пользователя (берётся из Principal в ctx).
 	GetState(ctx context.Context) (domain.State, error)
 	ExecuteCommand(ctx context.Context, kind domain.CommandKind, cmd domain.Command) (domain.State, error)
+	// FindJob ищет вакансию сначала среди сохранённых пользователем, затем в учебном каталоге.
+	FindJob(ctx context.Context, state domain.State, id string) (domain.Job, error)
 }
 
 // Mutation меняет состояние в памяти. Вернула ошибку — ничего не сохраняется.

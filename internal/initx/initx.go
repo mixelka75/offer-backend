@@ -59,8 +59,13 @@ func (s *Server) MapHandlers() (w workers, err error) {
 		MaxFileBytes: s.cfg.Import.MaxFileBytes,
 		MaxPages:     s.cfg.Import.MaxPages,
 		MaxTextBytes: maxImportTextBytes,
+		Timeout:      s.cfg.Import.Timeout,
 	}
-	importSvc := importService.New(importDocument.NewExtractor(importLimits), iamSvc, importLimits)
+	extractor := importDocument.NewExtractor(importDocument.Config{
+		Limits:         importLimits,
+		LibreOfficeBin: s.cfg.Import.LibreOfficeBin,
+	})
+	importSvc := importService.New(extractor, iamSvc, importLimits)
 
 	auth := iamHTTPAPI.NewMiddleware(iamSvc).Auth()
 

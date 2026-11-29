@@ -13,6 +13,8 @@ import (
 	shareddomain "offer-backend/internal/shared/core/domain"
 )
 
+const bytesPerMiB = 1024 * 1024
+
 type Handler struct {
 	svc          ports.Service
 	maxFileBytes int64
@@ -30,7 +32,10 @@ func (h *Handler) Import(c fiber.Ctx) (err error) {
 	}
 
 	if header.Size > h.maxFileBytes {
-		return shareddomain.NewError(shareddomain.ErrValidation, "Файл должен быть не больше 5 МБ")
+		return shareddomain.NewError(
+			shareddomain.ErrValidation,
+			fmt.Sprintf("Файл должен быть не больше %d МБ", h.maxFileBytes/bytesPerMiB),
+		)
 	}
 
 	file, err := header.Open()

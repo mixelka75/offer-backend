@@ -98,8 +98,15 @@ func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
 			message = defaultErrorMessage
 		}
 
-		if status >= http.StatusInternalServerError && status != http.StatusNotImplemented {
-			logger.ErrorContext(c.Context(), "request failed",
+		// Известные доменные 5xx (модель недоступна, ИИ не настроен) — предупреждение,
+		// неизвестные ошибки — ERROR: это баг или сбой инфраструктуры.
+		if status >= http.StatusInternalServerError {
+			level := slog.LevelError
+			if ok {
+				level = slog.LevelWarn
+			}
+
+			logger.Log(c.Context(), level, "request failed",
 				slog.String("method", c.Method()),
 				slog.String("path", c.Path()),
 				slog.Any("error", err),

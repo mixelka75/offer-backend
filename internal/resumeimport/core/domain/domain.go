@@ -2,6 +2,8 @@
 package domain
 
 import (
+	"time"
+
 	careerdomain "offer-backend/internal/career/core/domain"
 	shareddomain "offer-backend/internal/shared/core/domain"
 )
@@ -14,8 +16,18 @@ var (
 	)
 	ErrImportBusy      = shareddomain.NewError(shareddomain.ErrTooManyRequests, "Импорт занят. Повторите чуть позже.")
 	ErrUnsupportedType = shareddomain.NewError(shareddomain.ErrValidation, "Поддерживаются PDF, DOCX и TXT")
-	ErrNotPortedYet    = shareddomain.NewError(shareddomain.ErrNotImplemented, "Ещё не перенесено в новую архитектуру")
+	ErrNoText          = shareddomain.NewError(
+		shareddomain.ErrValidation,
+		"В документе нет текста. Для скана вставьте текст вручную — распознавание изображений пока недоступно.",
+	)
+	ErrTooMuchText = shareddomain.NewError(
+		shareddomain.ErrValidation,
+		"В резюме слишком много текста. Оставьте релевантную часть.",
+	)
 )
+
+// ImportsPer15Min — сколько импортов пользователь может сделать за окно лимитера iam.
+const ImportsPer15Min = 30
 
 type ImportReq struct {
 	FileName string
@@ -34,4 +46,5 @@ type Limits struct {
 	MaxFileBytes int64
 	MaxPages     int
 	MaxTextBytes int
+	Timeout      time.Duration
 }

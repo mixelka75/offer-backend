@@ -2,10 +2,8 @@ package service
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/hex"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
@@ -18,7 +16,6 @@ const (
 	argonThreads = 2
 	argonKeyLen  = 32
 	saltLen      = 16
-	tokenBytes   = 24
 )
 
 // hashPassword возвращает "salt.key" в base64 — формат совпадает со старой БД.
@@ -49,21 +46,4 @@ func verifyPassword(stored, password string) bool {
 	actual := argon2.IDKey([]byte(password), saltBytes, argonTime, argonMemory, argonThreads, argonKeyLen)
 
 	return subtle.ConstantTimeCompare(keyBytes, actual) == 1
-}
-
-// newToken — случайный идентификатор (48 hex-символов) для пользователей и сессий.
-func newToken() string {
-	b := make([]byte, tokenBytes)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-
-	return hex.EncodeToString(b)
-}
-
-// hashToken — в БД хранится только SHA-256 токена сессии.
-func hashToken(token string) string {
-	sum := sha256.Sum256([]byte(token))
-
-	return hex.EncodeToString(sum[:])
 }

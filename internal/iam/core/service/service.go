@@ -52,7 +52,7 @@ func (s *Service) SignUp(ctx context.Context, req domain.Credentials) (result do
 		return result, domain.ErrTooManySignUps
 	}
 
-	userID := newToken()
+	userID := shareddomain.NewID()
 
 	err = s.pgRepo.CreateUser(ctx, domain.CreateUserCmd{
 		UserID:       userID,
@@ -137,9 +137,9 @@ func (s *Service) prepareAuth(
 }
 
 func (s *Service) startSession(ctx context.Context, userID, login string) (result domain.AuthResult, err error) {
-	token := newToken()
+	token := shareddomain.NewID()
 
-	cmd := domain.CreateSessionCmd{TokenHash: hashToken(token), UserID: userID}
+	cmd := domain.CreateSessionCmd{TokenHash: shareddomain.Hash(token), UserID: userID}
 
 	err = s.pgRepo.CreateSession(ctx, cmd, s.sessionTTL)
 	if err != nil {
@@ -154,7 +154,7 @@ func (s *Service) Authorize(ctx context.Context, token string) (principal shared
 		return principal, domain.ErrUnauthorized
 	}
 
-	userID, err := s.pgRepo.GetSessionUserID(ctx, hashToken(token))
+	userID, err := s.pgRepo.GetSessionUserID(ctx, shareddomain.Hash(token))
 	if errors.Is(err, shareddomain.ErrNotFound) {
 		return principal, domain.ErrUnauthorized
 	}
@@ -167,7 +167,7 @@ func (s *Service) Authorize(ctx context.Context, token string) (principal shared
 }
 
 func (s *Service) SignOut(ctx context.Context, token string) error {
-	if err := s.pgRepo.DeleteSession(ctx, hashToken(token)); err != nil {
+	if err := s.pgRepo.DeleteSession(ctx, shareddomain.Hash(token)); err != nil {
 		return fmt.Errorf("iamService.SignOut.DeleteSession: %w", err)
 	}
 
@@ -184,7 +184,7 @@ func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
 
 func (s *Service) Allow(ctx context.Context, bucket string, limit int) (bool, error) {
 	// В БД ключ хранится хешем, чтобы в таблице не лежали IP и логины.
-	hits, err := s.pgRepo.HitRateLimit(ctx, hashToken(bucket), rateWindow)
+	hits, err := s.pgRepo.HitRateLimit(ctx, shareddomain.Hash(bucket), rateWindow)
 	if err != nil {
 		return false, fmt.Errorf("iamService.Allow.HitRateLimit(limit: %d): %w", limit, err)
 	}

@@ -1,6 +1,5 @@
 package postgres
 
-// Запросы модуля career. Только позиционные параметры $1, $2…
 const (
 	querySelectState = `select state
      , revision
@@ -21,6 +20,3 @@ set state    = $1
 where id = $2
   and revision = $3`
 )
-
-// Пока репозиторий не реализован, запросы ещё не используются.
-var _ = []string{querySelectState, querySelectStateForUpdate, queryCountPendingAIRequests, queryUpdateState}
