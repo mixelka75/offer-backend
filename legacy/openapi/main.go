@@ -3,7 +3,7 @@ package main
 
 import (
 	"encoding/json"
-	"offer-backend/internal/offer"
+	"offer-backend/legacy/offer"
 	"os"
 	"reflect"
 	"strings"

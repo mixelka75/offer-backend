@@ -2,70 +2,84 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
-	"offer-backend/internal/offer"
 	"os"
-	"os/signal"
-	"syscall"
 	"time"
+
+	"offer-backend/config"
+	"offer-backend/db/migrations"
+	"offer-backend/internal/initx"
+	"offer-backend/pkg/postgres"
+)
+
+const (
+	healthcheckURL     = "http://127.0.0.1:8080/health"
+	healthcheckTimeout = 3 * time.Second
+	startupTimeout     = 30 * time.Second
 )
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
-		c := http.Client{Timeout: 3 * time.Second}
-		r, e := c.Get("http://127.0.0.1:8080/health")
-		if e != nil {
-			os.Exit(1)
-		}
-		r.Body.Close()
-		if r.StatusCode != 200 {
-			os.Exit(1)
-		}
-		return
+		os.Exit(healthcheck())
 	}
 
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+
+	if err := run(logger); err != nil {
+		logger.Error("server stopped with error", slog.Any("error", err))
+		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) (err error) {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), startupTimeout)
 	defer cancel()
-	url := os.Getenv("DATABASE_URL")
-	if url == "" {
-		log.Fatal("DATABASE_URL required")
+
+	db, err := postgres.Open(ctx, postgres.Config{DSN: cfg.Postgres.DSN, MaxConns: cfg.Postgres.MaxConns})
+	if err != nil {
+		return err
 	}
-	db, e := offer.Open(ctx, url)
-	if e != nil {
-		log.Fatal("database unavailable")
-	}
-	defer db.Pool.Close()
-	if e = db.Migrate(ctx); e != nil {
-		log.Fatal("database migration failed")
-	}
-	s := offer.NewServer(db, offer.NewAI())
-	s.Recover(ctx)
-	go func() {
-		t := time.NewTicker(time.Minute)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-				s.Recover(ctx)
-			}
+
+	defer func() {
+		if closeErr := db.Close(); closeErr != nil {
+			logger.Error("postgres close", slog.Any("error", closeErr))
 		}
 	}()
-	addr := os.Getenv("LISTEN_ADDR")
-	if addr == "" {
-		addr = "127.0.0.1:8080"
+
+	if err = postgres.Migrate(ctx, db, migrations.Files); err != nil {
+		return err
 	}
-	httpServer := &http.Server{Addr: addr, Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 110 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
-	go func() {
-		<-ctx.Done()
-		c, done := context.WithTimeout(context.Background(), 15*time.Second)
-		defer done()
-		httpServer.Shutdown(c)
-	}()
-	log.Printf("Offer API listening at %s; AI configured: %t", addr, s.AI.Key != "")
-	if e = httpServer.ListenAndServe(); e != nil && e != http.ErrServerClosed {
-		log.Fatal(e)
+
+	return initx.NewServer(cfg, db, logger).Run()
+}
+
+// healthcheck — для HEALTHCHECK в Dockerfile: в образе нет curl.
+func healthcheck() int {
+	ctx, cancel := context.WithTimeout(context.Background(), healthcheckTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, healthcheckURL, nil)
+	if err != nil {
+		return 1
 	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 1
+	}
+
+	_ = resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return 1
+	}
+
+	return 0
 }
