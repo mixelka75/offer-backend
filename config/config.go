@@ -16,11 +16,12 @@ import (
 const dotEnvPath = ".env"
 
 type Config struct {
-	Server   ServerConfig
-	Postgres PostgresConfig
-	IAM      IAMConfig
-	AI       AIConfig
-	Import   ImportConfig
+	Server    ServerConfig
+	Postgres  PostgresConfig
+	IAM       IAMConfig
+	AI        AIConfig
+	Import    ImportConfig
+	Vacancies VacanciesConfig
 }
 
 type ServerConfig struct {
@@ -60,6 +61,20 @@ type ImportConfig struct {
 	Timeout      time.Duration `env:"IMPORT_TIMEOUT" envDefault:"30s" validate:"gt=0"`
 	// LibreOfficeBin — на macOS: /Applications/LibreOffice.app/Contents/MacOS/soffice.
 	LibreOfficeBin string `env:"LIBREOFFICE_BIN" envDefault:"libreoffice" validate:"required"`
+}
+
+// VacanciesConfig — синхронизация реальных вакансий с «Работы России» (opendata.trudvsem.ru).
+type VacanciesConfig struct {
+	SyncEnabled    bool          `env:"VACANCIES_SYNC_ENABLED" envDefault:"true"`
+	SourceURL      string        `env:"VACANCIES_SOURCE_URL" envDefault:"https://opendata.trudvsem.ru/api/v1" validate:"url"`
+	SyncInterval   time.Duration `env:"VACANCIES_SYNC_INTERVAL" envDefault:"6h" validate:"gte=1m"`
+	RequestTimeout time.Duration `env:"VACANCIES_REQUEST_TIMEOUT" envDefault:"30s" validate:"gt=0"`
+	RequestDelay   time.Duration `env:"VACANCIES_REQUEST_DELAY" envDefault:"500ms" validate:"gte=0"`
+	PagesPerQuery  int           `env:"VACANCIES_PAGES_PER_QUERY" envDefault:"2" validate:"gte=1,lte=20"`
+	// MaxAge — берутся только вакансии, обновлённые за этот срок.
+	MaxAge time.Duration `env:"VACANCIES_MAX_AGE" envDefault:"720h" validate:"gt=0"`
+	// Retention — вакансия, которую синхронизация не видела дольше этого срока, удаляется.
+	Retention time.Duration `env:"VACANCIES_RETENTION" envDefault:"48h" validate:"gt=0"`
 }
 
 // Load подхватывает .env (если файл есть), разбирает окружение и проверяет значения.

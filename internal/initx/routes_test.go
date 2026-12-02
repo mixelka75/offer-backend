@@ -52,6 +52,11 @@ func TestRouteWiring(t *testing.T) {
 		{http.MethodPost, "/v1/resumes/import", "", http.StatusUnauthorized},
 		{http.MethodDelete, "/v1/session", "", http.StatusUnauthorized},
 		{http.MethodDelete, "/v1/account", "", http.StatusUnauthorized},
+		// Вакансии публичные: неверный фильтр — 400 до обращения к БД, а не 401.
+		{http.MethodGet, "/v1/vacancies?perPage=500", "", http.StatusBadRequest},
+		{http.MethodGet, "/v1/vacancies?direction=space", "", http.StatusBadRequest},
+		{http.MethodGet, "/v1/vacancies?page=abc", "", http.StatusBadRequest},
+		{http.MethodGet, "/v1/vacancies?region=moscow", "", http.StatusBadRequest},
 	}
 
 	for _, tc := range cases {

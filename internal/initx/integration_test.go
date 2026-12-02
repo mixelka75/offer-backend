@@ -66,7 +66,8 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 
-	if _, err = db.ExecContext(ctx, "truncate users, sessions, ai_requests, auth_attempts cascade"); err != nil {
+	const truncate = "truncate users, sessions, ai_requests, auth_attempts, vacancies cascade"
+	if _, err = db.ExecContext(ctx, truncate); err != nil {
 		t.Fatal(err)
 	}
 

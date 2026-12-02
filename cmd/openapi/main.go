@@ -8,16 +8,20 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"time"
 
 	careerdomain "offer-backend/internal/career/core/domain"
 	catalogdomain "offer-backend/internal/catalog/core/domain"
 	coachdomain "offer-backend/internal/coach/core/domain"
+	vacanciesdomain "offer-backend/internal/vacancies/core/domain"
 )
 
 type object = map[string]any
 
 // schemaNames сохраняет имена схем контракта, которые старше нынешних Go-типов.
-var schemaNames = map[string]string{"GenerateReq": "AIInput", "SampleResume": "Resume"}
+var schemaNames = map[string]string{
+	"GenerateReq": "AIInput", "SampleResume": "Resume", "Page": "VacancyPage", "Region": "VacancyRegion",
+}
 
 type generator struct {
 	schemas object
@@ -30,6 +34,7 @@ func main() {
 	for _, v := range []any{
 		careerdomain.State{}, catalogdomain.Catalog{}, careerdomain.Command{},
 		coachdomain.GenerateReq{}, careerdomain.Report{},
+		vacanciesdomain.Page{}, vacanciesdomain.Region{},
 	} {
 		g.schema(reflect.TypeOf(v))
 	}
@@ -51,7 +56,13 @@ func typed(t string) map[string]string { return map[string]string{"type": t} }
 
 func description(text string) map[string]string { return map[string]string{"description": text} }
 
+var timeType = reflect.TypeFor[time.Time]()
+
 func (g *generator) schema(t reflect.Type) any {
+	if t == timeType {
+		return map[string]string{"type": "string", "format": "date-time"}
+	}
+
 	switch t.Kind() {
 	case reflect.Pointer:
 		return object{"allOf": []any{g.schema(t.Elem())}, "nullable": true}
@@ -114,6 +125,7 @@ type operation struct {
 	path, method, summary string
 	body, result          any
 	public                bool
+	parameters            []any
 }
 
 func (g *generator) add(op operation) {
@@ -145,6 +157,10 @@ func (g *generator) add(op operation) {
 			},
 			"description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
 		}}
+	}
+
+	if op.parameters != nil {
+		spec["parameters"] = op.parameters
 	}
 
 	if g.paths[op.path] == nil {
@@ -214,11 +230,50 @@ func (g *generator) addPaths() {
 		}}},
 	}
 
+	g.addVacancyPaths()
+
 	g.add(operation{path: "/v1/usage", method: "get",
 		summary: "Фактический расход плюс незавершённые резервы; месяцы и дни UTC", result: obj})
 	g.add(operation{path: "/v1/session", method: "delete", summary: "Отозвать текущую сессию", result: obj})
 	g.add(operation{path: "/v1/account", method: "delete",
 		summary: "Удалить пользователя и данные; обезличенный расход остаётся в общем бюджете", result: obj})
+}
+
+func queryParam(name, description string, schema any) object {
+	return object{"in": "query", "name": name, "required": false, "description": description, "schema": schema}
+}
+
+func (g *generator) addVacancyPaths() {
+	directions := make([]string, 0, len(vacanciesdomain.DirectionRules))
+	for _, r := range vacanciesdomain.DirectionRules {
+		directions = append(directions, r.Direction)
+	}
+
+	g.add(operation{
+		path: "/v1/vacancies", method: "get", public: true, result: ref("VacancyPage"),
+		summary: "Реальные вакансии «Работы России» из локальной копии; свежие сверху",
+		parameters: []any{
+			queryParam("direction", "Направление каталога", object{"type": "string", "enum": directions}),
+			queryParam("region", "Код региона КЛАДР из /v1/vacancies/regions",
+				object{"type": "string", "pattern": "^[0-9]{1,13}$"}),
+			queryParam("q", "Подстрока названия", object{"type": "string", "maxLength": 100}),
+			queryParam("noExperience", "Только без опыта", typed("boolean")),
+			queryParam("page", "Страница с нуля", object{"type": "integer", "minimum": 0, "maximum": vacanciesdomain.MaxPage}),
+			queryParam("perPage", "Размер страницы", object{
+				"type": "integer", "minimum": 1, "maximum": vacanciesdomain.MaxPerPage,
+				"default": vacanciesdomain.DefaultPerPage,
+			}),
+		},
+	})
+	g.add(operation{path: "/v1/vacancies/regions", method: "get", public: true,
+		summary: "Регионы, в которых есть вакансии, с количеством",
+		result:  object{"type": "array", "items": ref("VacancyRegion")}})
+	g.add(operation{path: "/v1/vacancies/{id}", method: "get", public: true,
+		summary: "Одна вакансия; 404, если снята с публикации",
+		result:  ref("Vacancy"),
+		parameters: []any{
+			object{"in": "path", "name": "id", "required": true, "schema": typed("string")},
+		}})
 }
 
 func (g *generator) document() object {

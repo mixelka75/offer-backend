@@ -24,11 +24,20 @@ import (
 	importHTTPAPI "offer-backend/internal/resumeimport/adapters/driving/http"
 	importDomain "offer-backend/internal/resumeimport/core/domain"
 	importService "offer-backend/internal/resumeimport/core/service"
+	vacanciesPgRepository "offer-backend/internal/vacancies/adapters/driven/postgres"
+	vacanciesSource "offer-backend/internal/vacancies/adapters/driven/trudvsem"
+	vacanciesHTTPAPI "offer-backend/internal/vacancies/adapters/driving/http"
+	vacanciesDomain "offer-backend/internal/vacancies/core/domain"
+	vacanciesPorts "offer-backend/internal/vacancies/core/ports"
+	vacanciesService "offer-backend/internal/vacancies/core/service"
+	"offer-backend/pkg/trudvsem"
 )
 
 const (
 	maxImportTextBytes   = 100_000
 	staleRecoverInterval = time.Minute
+	vacanciesUserAgent   = "offer-backend (vacancies sync)"
+	vacanciesRetryCount  = 2
 )
 
 // MapHandlers собирает граф зависимостей: driven-адаптеры → сервисы → driving-адаптеры.
@@ -67,6 +76,23 @@ func (s *Server) MapHandlers() (w workers, err error) {
 	})
 	importSvc := importService.New(extractor, iamSvc, importLimits)
 
+	vacanciesSvc := vacanciesService.New(
+		vacanciesPgRepository.NewPGRepository(s.db),
+		vacanciesSource.NewSource(trudvsem.New(trudvsem.Config{
+			BaseURL:    s.cfg.Vacancies.SourceURL,
+			Timeout:    s.cfg.Vacancies.RequestTimeout,
+			UserAgent:  vacanciesUserAgent,
+			RetryCount: vacanciesRetryCount,
+		})),
+		vacanciesDomain.SyncConfig{
+			Interval:      s.cfg.Vacancies.SyncInterval,
+			PagesPerQuery: s.cfg.Vacancies.PagesPerQuery,
+			MaxAge:        s.cfg.Vacancies.MaxAge,
+			Retention:     s.cfg.Vacancies.Retention,
+			RequestDelay:  s.cfg.Vacancies.RequestDelay,
+		},
+	)
+
 	auth := iamHTTPAPI.NewMiddleware(iamSvc).Auth()
 
 	catalogHTTPAPI.NewHandler(catalogSvc).RegisterRoutes(s.fiber)
@@ -74,17 +100,31 @@ func (s *Server) MapHandlers() (w workers, err error) {
 	careerHTTPAPI.NewHandler(careerSvc).RegisterRoutes(s.fiber, auth)
 	coachHTTPAPI.NewHandler(coachSvc).RegisterRoutes(s.fiber, auth)
 	importHTTPAPI.NewHandler(importSvc, s.cfg.Import.MaxFileBytes).RegisterRoutes(s.fiber, auth)
+	vacanciesHTTPAPI.NewHandler(vacanciesSvc).RegisterRoutes(s.fiber)
 
-	return workers{coach: coachSvc}, nil
+	w = workers{coach: coachSvc}
+	if s.cfg.Vacancies.SyncEnabled {
+		w.vacancies = vacanciesSvc
+		w.vacanciesInterval = s.cfg.Vacancies.SyncInterval
+	}
+
+	return w, nil
 }
 
 // workers — фоновые задачи, которые живут, пока жив сервер.
 type workers struct {
 	coach coachPorts.Service
+	// vacancies nil — синхронизация выключена (VACANCIES_SYNC_ENABLED=false и в тестах).
+	vacancies         vacanciesPorts.Service
+	vacanciesInterval time.Duration
 }
 
 func (w workers) start(ctx context.Context, logger *slog.Logger) {
 	go runStaleRecovery(ctx, w.coach, logger)
+
+	if w.vacancies != nil {
+		go runVacancySync(ctx, w.vacancies, w.vacanciesInterval, logger)
+	}
 }
 
 // runStaleRecovery помечает оборванные ИИ-запросы неудачными: сразу при старте, затем раз в минуту.
@@ -102,5 +142,41 @@ func runStaleRecovery(ctx context.Context, svc coachPorts.Service, logger *slog.
 			return
 		case <-ticker.C:
 		}
+	}
+}
+
+// runVacancySync синхронизирует вакансии раз в interval. После рестарта отсчёт идёт от прошлой
+// синхронизации в БД, поэтому частые перезапуски не долбят источник.
+func runVacancySync(ctx context.Context, svc vacanciesPorts.Service, interval time.Duration, logger *slog.Logger) {
+	wait, err := svc.UntilNextSync(ctx)
+	if err != nil && ctx.Err() == nil {
+		logger.ErrorContext(ctx, "initx.runVacancySync.UntilNextSync", slog.Any("error", err))
+	}
+
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+		}
+
+		started := time.Now()
+		report, syncErr := svc.Sync(ctx)
+
+		if ctx.Err() != nil {
+			return
+		}
+
+		attrs := []any{slog.Any("report", report), slog.Duration("took", time.Since(started))}
+		if syncErr != nil {
+			logger.WarnContext(ctx, "vacancies sync finished with errors", append(attrs, slog.Any("error", syncErr))...)
+		} else {
+			logger.InfoContext(ctx, "vacancies synced", attrs...)
+		}
+
+		timer.Reset(interval)
 	}
 }
