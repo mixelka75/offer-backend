@@ -79,7 +79,19 @@ go vet ./...
 
 ## Развёртывание и резервные копии
 
-Публичного развёртывания в рамках разработки нет. Перед ним задать сильный `POSTGRES_PASSWORD`, ключ и `OFFER_DOMAIN`, собрать Android release с адресом HTTPS. `docker compose -f compose.yaml -f deploy/compose.https.yaml up -d --build` запускает Caddy с TLS. Порты API и PostgreSQL остаются на loopback. Только Caddy доступен снаружи. Указанные private CIDR доверяются для `X-Real-IP` исключительно внутри этой Docker-сети; при другой сети настройте `TRUSTED_PROXY_CIDRS`. Не выставлять API напрямую наружу.
+### Автовыкладка на тестовый стенд (offer.mxl.wtf)
+
+Каждый push в `main` проходит [.github/workflows/ci.yml](.github/workflows/ci.yml):
+
+1. `test`: gofmt, `go vet`, `go test -race` с PostgreSQL и тем же Poppler/LibreOffice, что в образе.
+2. `docker`: GitHub собирает образ и кладёт его в GHCR как `ghcr.io/mixelka75/offer-backend:sha-<коммит>` (в PR только собирает). Слой с LibreOffice берётся из кэша, поэтому серверу обычно нужно скачать только слой с бинарником.
+3. `deploy` запускается только для `main` и только после успешных `test` и `docker`. Он заходит по SSH на devbox ключом, который ограничен в `authorized_keys` через `restrict,command=…` и может только запустить [deploy/server-deploy.sh](deploy/server-deploy.sh) для коммита из `main`. Скрипт делает `git pull` в `/opt/offer-backend` (read-only deploy key), скачивает готовый образ с временным токеном джобы, ставит ему локальный тег `offer-backend:prod` и выполняет `docker compose up --wait` с [deploy/compose.server.yaml](deploy/compose.server.yaml). Если новая версия не стала healthy, скрипт возвращает предыдущий образ, и джоба падает. В конце джоба проверяет `https://offer.mxl.wtf/health` снаружи.
+
+Сервер ничего не собирает. Секреты репозитория: `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`. Перевыложить вручную: Actions → CI → Run workflow (ветка `main`). Ручные команды на сервере выполняются в `/opt/offer-backend`, где `.env` задаёт `COMPOSE_FILE`: `docker compose ps`, `docker compose logs -f api`. Откат на один из трёх последних образов: `docker tag ghcr.io/mixelka75/offer-backend:sha-<старый> offer-backend:prod && docker compose up -d`. Настройки стенда (`POSTGRES_PASSWORD`, `OPENROUTER_API_KEY`, лимиты, см. `.env.example`) хранятся в `/opt/offer-backend/.env`, а не в git.
+
+### Самостоятельное развёртывание
+
+Перед публичным развёртыванием задать сильный `POSTGRES_PASSWORD`, ключ и `OFFER_DOMAIN`, собрать Android release с адресом HTTPS. `docker compose -f compose.yaml -f deploy/compose.https.yaml up -d --build` запускает Caddy с TLS. Порты API и PostgreSQL остаются на loopback. Только Caddy доступен снаружи. Указанные private CIDR доверяются для `X-Real-IP` исключительно внутри этой Docker-сети; при другой сети настройте `TRUSTED_PROXY_CIDRS`. Не выставлять API напрямую наружу.
 
 Проверка готовности: `/health`. Для наблюдения — HTTP-статусы, число ошибок/таймаутов и журнал `ai_requests`, без содержимого резюме и чата. При сбое модели остальные функции продолжают работать.
 
