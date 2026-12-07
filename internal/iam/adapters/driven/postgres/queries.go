@@ -10,6 +10,8 @@ values ($1, $2, $3, '{}'::jsonb)`
 from users
 where login = $1`
 
+	queryUpdatePasswordHash = `update users set password = $2 where id = $1`
+
 	queryInsertSession = `insert into sessions (token_hash, user_id, expires_at)
 values ($1, $2, now() + $3 * interval '1 second')`
 

@@ -40,6 +40,17 @@ func (f *fakeRepo) GetCredentialsByLogin(_ context.Context, login string) (domai
 	return creds, nil
 }
 
+func (f *fakeRepo) UpdatePasswordHash(_ context.Context, userID, passwordHash string) error {
+	for login, creds := range f.users {
+		if creds.UserID == userID {
+			creds.PasswordHash = passwordHash
+			f.users[login] = creds
+		}
+	}
+
+	return nil
+}
+
 func (f *fakeRepo) CreateSession(_ context.Context, cmd domain.CreateSessionCmd, _ time.Duration) error {
 	f.sessions[cmd.TokenHash] = cmd.UserID
 
@@ -146,5 +157,40 @@ func TestSignUpRateLimitPerIP(t *testing.T) {
 
 	if !errors.Is(err, shareddomain.ErrTooManyRequests) {
 		t.Fatalf("want too many requests after %d sign ups, got %v", limitSignUpPerIP, err)
+	}
+}
+
+// Пользователь со старым хешем Argon2id входит как обычно, а хеш переписывается на bcrypt.
+func TestSignInMigratesLegacyArgon2Hash(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo := newFakeRepo()
+	repo.users["old_user"] = domain.UserCredentials{UserID: "u1", PasswordHash: legacyArgon2Hash("old password 123")}
+	svc := New(repo, time.Hour)
+	creds := domain.Credentials{Login: "old_user", Password: "old password 123", ClientIP: "10.0.0.2"}
+
+	wrong := creds
+	wrong.Password = "wrong password 1"
+
+	if _, err := svc.SignIn(ctx, wrong); !errors.Is(err, shareddomain.ErrUnauthorized) {
+		t.Fatalf("wrong password: want unauthorized, got %v", err)
+	}
+
+	if isBcrypt(repo.users["old_user"].PasswordHash) {
+		t.Fatal("hash migrated after a wrong password")
+	}
+
+	if _, err := svc.SignIn(ctx, creds); err != nil {
+		t.Fatalf("legacy SignIn: %v", err)
+	}
+
+	migrated := repo.users["old_user"].PasswordHash
+	if !isBcrypt(migrated) {
+		t.Fatalf("hash not migrated: %q", migrated)
+	}
+
+	if _, err := svc.SignIn(ctx, creds); err != nil || repo.users["old_user"].PasswordHash != migrated {
+		t.Fatalf("second SignIn: err %v, hash rewritten again: %v", err, repo.users["old_user"].PasswordHash != migrated)
 	}
 }

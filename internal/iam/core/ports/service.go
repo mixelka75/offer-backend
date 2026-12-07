@@ -23,6 +23,8 @@ type Service interface {
 type PGRepository interface {
 	CreateUser(ctx context.Context, cmd domain.CreateUserCmd) error
 	GetCredentialsByLogin(ctx context.Context, login string) (domain.UserCredentials, error)
+	// UpdatePasswordHash перезаписывает хеш пароля (перевод на актуальный алгоритм при входе).
+	UpdatePasswordHash(ctx context.Context, userID, passwordHash string) error
 	CreateSession(ctx context.Context, cmd domain.CreateSessionCmd, ttl time.Duration) error
 	GetSessionUserID(ctx context.Context, tokenHash string) (string, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
