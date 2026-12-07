@@ -5,5 +5,5 @@
 .tooling
 bin
 backups
-eval/results*.json
 coverage.out
+eval
