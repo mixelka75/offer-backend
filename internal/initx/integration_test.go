@@ -48,6 +48,11 @@ func setup(t *testing.T) *fixture {
 
 	dsn := os.Getenv("OFFER_TEST_DATABASE_URL")
 	if dsn == "" {
+		// В CI база поднимается сервисом, и пропуск означал бы, что интеграционные тесты не идут.
+		if os.Getenv("CI") != "" {
+			t.Fatal("OFFER_TEST_DATABASE_URL is required in CI")
+		}
+
 		t.Skip("set OFFER_TEST_DATABASE_URL for PostgreSQL integration tests")
 	}
 
