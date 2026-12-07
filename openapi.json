@@ -587,6 +587,146 @@
           "legacyImported"
         ],
         "type": "object"
+      },
+      "Vacancy": {
+        "additionalProperties": false,
+        "properties": {
+          "company": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "education": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "string"
+          },
+          "experienceYears": {
+            "type": "integer"
+          },
+          "format": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "regionCode": {
+            "type": "string"
+          },
+          "regionName": {
+            "type": "string"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "salary": {
+            "type": "string"
+          },
+          "salaryMax": {
+            "type": "integer"
+          },
+          "salaryMin": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "direction",
+          "title",
+          "company",
+          "description",
+          "requirements",
+          "education",
+          "experience",
+          "experienceYears",
+          "format",
+          "salary",
+          "salaryMin",
+          "salaryMax",
+          "regionCode",
+          "regionName",
+          "location",
+          "url",
+          "publishedAt",
+          "modifiedAt"
+        ],
+        "type": "object"
+      },
+      "VacancyPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Vacancy"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "perPage": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "perPage"
+        ],
+        "type": "object"
+      },
+      "VacancyRegion": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "count"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -1717,6 +1857,195 @@
           }
         },
         "summary": "Фактический расход плюс незавершённые резервы; месяцы и дни UTC"
+      }
+    },
+    "/v1/vacancies": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Направление каталога",
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "enum": [
+                "development",
+                "accounting",
+                "food",
+                "retail",
+                "warehouse",
+                "delivery",
+                "support",
+                "sales",
+                "admin",
+                "marketing",
+                "design",
+                "engineering"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Код региона КЛАДР из /v1/vacancies/regions",
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "pattern": "^[0-9]{1,13}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Подстрока названия",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Только без опыта",
+            "in": "query",
+            "name": "noExperience",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Страница с нуля",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Размер страницы",
+            "in": "query",
+            "name": "perPage",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacancyPage"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "security": [],
+        "summary": "Реальные вакансии «Работы России» из локальной копии; свежие сверху"
+      }
+    },
+    "/v1/vacancies/regions": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VacancyRegion"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "security": [],
+        "summary": "Регионы, в которых есть вакансии, с количеством"
+      }
+    },
+    "/v1/vacancies/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vacancy"
+                }
+              }
+            },
+            "description": "Успешный ответ"
+          },
+          "400": {
+            "description": "Ошибка данных"
+          },
+          "401": {
+            "description": "Требуется вход"
+          },
+          "409": {
+            "description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"
+          },
+          "429": {
+            "description": "Лимит запросов или бюджет"
+          },
+          "503": {
+            "description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"
+          }
+        },
+        "security": [],
+        "summary": "Одна вакансия; 404, если снята с публикации"
       }
     }
   },

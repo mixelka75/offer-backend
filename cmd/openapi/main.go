@@ -1,99 +1,297 @@
-// Generate the public contract: go run ./cmd/openapi > openapi.json
+// Генерирует публичный контракт: go run ./cmd/openapi > openapi.json
+// Схемы строятся отражением по доменным типам, поэтому контракт не расходится с кодом.
 package main
 
 import (
 	"encoding/json"
-	"offer-backend/internal/offer"
+	"fmt"
 	"os"
 	"reflect"
 	"strings"
+	"time"
+
+	careerdomain "offer-backend/internal/career/core/domain"
+	catalogdomain "offer-backend/internal/catalog/core/domain"
+	coachdomain "offer-backend/internal/coach/core/domain"
+	vacanciesdomain "offer-backend/internal/vacancies/core/domain"
 )
 
-var schemas = map[string]any{}
+type object = map[string]any
 
-func schema(t reflect.Type) any {
-	if t.Kind() == reflect.Pointer {
-		return map[string]any{"allOf": []any{schema(t.Elem())}, "nullable": true}
-	}
-	switch t.Kind() {
-	case reflect.Struct:
-		name := t.Name()
-		if _, ok := schemas[name]; !ok {
-			schemas[name] = nil
-			props := map[string]any{}
-			required := []string{}
-			for i := 0; i < t.NumField(); i++ {
-				f := t.Field(i)
-				tag := strings.Split(f.Tag.Get("json"), ",")
-				if tag[0] == "" || tag[0] == "-" {
-					continue
-				}
-				props[tag[0]] = schema(f.Type)
-				if !strings.Contains(f.Tag.Get("json"), "omitempty") {
-					required = append(required, tag[0])
-				}
-			}
-			schemas[name] = map[string]any{"type": "object", "properties": props, "required": required, "additionalProperties": false}
-		}
-		return map[string]string{"$ref": "#/components/schemas/" + name}
-	case reflect.Map:
-		return map[string]any{"type": "object", "additionalProperties": schema(t.Elem())}
-	case reflect.Slice:
-		return map[string]any{"type": "array", "items": schema(t.Elem())}
-	case reflect.Bool:
-		return map[string]string{"type": "boolean"}
-	case reflect.Int, reflect.Int64:
-		return map[string]string{"type": "integer"}
-	default:
-		return map[string]string{"type": "string"}
-	}
+// schemaNames сохраняет имена схем контракта, которые старше нынешних Go-типов.
+var schemaNames = map[string]string{
+	"GenerateReq": "AIInput", "SampleResume": "Resume", "Page": "VacancyPage", "Region": "VacancyRegion",
 }
+
+type generator struct {
+	schemas object
+	paths   object
+}
+
 func main() {
-	for _, v := range []any{offer.State{}, offer.Catalog{}, offer.Command{}, offer.AIInput{}, offer.Report{}} {
-		schema(reflect.TypeOf(v))
+	g := &generator{schemas: object{}, paths: object{}}
+
+	for _, v := range []any{
+		careerdomain.State{}, catalogdomain.Catalog{}, careerdomain.Command{},
+		coachdomain.GenerateReq{}, careerdomain.Report{},
+		vacanciesdomain.Page{}, vacanciesdomain.Region{},
+	} {
+		g.schema(reflect.TypeOf(v))
 	}
-	paths := map[string]any{}
-	response := func(s any) any {
-		return map[string]any{"description": "Успешный ответ", "content": map[string]any{"application/json": map[string]any{"schema": s}}}
-	}
-	add := func(path, method, summary string, body any, result any, public bool) {
-		op := map[string]any{"summary": summary, "responses": map[string]any{"200": response(result), "400": map[string]string{"description": "Ошибка данных"}, "401": map[string]string{"description": "Требуется вход"}, "409": map[string]string{"description": "Конфликт revision, активный ИИ-запрос или Idempotency-Key"}, "429": map[string]string{"description": "Лимит запросов или бюджет"}, "503": map[string]string{"description": "ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"}}}
-		if public {
-			op["security"] = []any{}
-		}
-		if body != nil {
-			op["requestBody"] = map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": body}}}
-		}
-		if strings.Contains(path, "/ai/") {
-			op["parameters"] = []any{map[string]any{"in": "header", "name": "Idempotency-Key", "required": true, "schema": map[string]any{"type": "string", "minLength": 16, "maxLength": 128}, "description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно."}}
-		}
-		if paths[path] == nil {
-			paths[path] = map[string]any{}
-		}
-		paths[path].(map[string]any)[method] = op
-	}
-	ref := func(n string) any { return map[string]string{"$ref": "#/components/schemas/" + n} }
-	obj := map[string]any{"type": "object"}
-	add("/health", "get", "Готовность БД и наличие ключа модели", nil, obj, true)
-	add("/v1/catalog", "get", "12 направлений, 36 учебных вакансий, 24 примера резюме", nil, ref("Catalog"), true)
-	authBody := map[string]any{"type": "object", "required": []string{"login", "password"}, "properties": map[string]any{"login": map[string]any{"type": "string", "pattern": "^[a-z0-9_]{3,32}$"}, "password": map[string]any{"type": "string", "minLength": 10, "maxLength": 128, "format": "password"}}}
-	for _, a := range []string{"login", "register"} {
-		add("/v1/auth/"+a, "post", a, authBody, map[string]any{"type": "object", "required": []string{"token", "userId", "login"}, "properties": map[string]any{"token": map[string]string{"type": "string"}, "userId": map[string]string{"type": "string"}, "login": map[string]string{"type": "string"}}}, true)
-	}
-	add("/v1/state", "get", "Полный прогресс текущего пользователя и revision", nil, ref("State"), false)
-	for _, kind := range []string{"profile", "resume", "job", "application", "step", "legacy"} {
-		add("/v1/commands/"+kind, "post", "Изменить "+kind+" с проверкой revision; resume создаёт новую неизменяемую версию", ref("Command"), ref("State"), false)
-	}
-	for _, kind := range []string{"discovery", "compare", "resume", "start", "message", "hint", "rejection"} {
-		add("/v1/ai/"+kind, "post", "ИИ: "+kind, ref("AIInput"), map[string]any{"type": "object", "required": []string{"state", "result"}, "properties": map[string]any{"state": ref("State"), "result": ref("Report")}}, false)
-	}
-	add("/v1/resumes/import", "post", "Извлечь текст PDF/DOCX/TXT; не сохраняет резюме", nil, obj, false)
-	paths["/v1/resumes/import"].(map[string]any)["post"].(map[string]any)["requestBody"] = map[string]any{"required": true, "content": map[string]any{"multipart/form-data": map[string]any{"schema": map[string]any{"type": "object", "required": []string{"file"}, "properties": map[string]any{"file": map[string]string{"type": "string", "format": "binary"}}}}}}
-	add("/v1/usage", "get", "Фактический расход плюс незавершённые резервы; месяцы и дни UTC", nil, obj, false)
-	add("/v1/session", "delete", "Отозвать текущую сессию", nil, obj, false)
-	add("/v1/account", "delete", "Удалить пользователя и данные; обезличенный расход остаётся в общем бюджете", nil, obj, false)
-	out := map[string]any{"openapi": "3.0.3", "info": map[string]string{"title": "Оффер API", "version": "0.2.0", "description": "REST API Go-бэкенда. Авторизация Bearer. Данные пользователя доступны только владельцу. Команды принимают revision; при 409 обновить state, не теряя локальный черновик. Отсутствие API-ключа не включает фиктивный ИИ."}, "servers": []any{map[string]string{"url": "http://127.0.0.1:8080"}}, "security": []any{map[string]any{"session": []string{}}}, "paths": paths, "components": map[string]any{"schemas": schemas, "securitySchemes": map[string]any{"session": map[string]string{"type": "http", "scheme": "bearer"}}}}
+
+	g.addPaths()
+
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
-	enc.Encode(out)
+
+	if err := enc.Encode(g.document()); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func ref(name string) any { return map[string]string{"$ref": "#/components/schemas/" + name} }
+
+func typed(t string) map[string]string { return map[string]string{"type": t} }
+
+func description(text string) map[string]string { return map[string]string{"description": text} }
+
+var timeType = reflect.TypeFor[time.Time]()
+
+func (g *generator) schema(t reflect.Type) any {
+	if t == timeType {
+		return map[string]string{"type": "string", "format": "date-time"}
+	}
+
+	switch t.Kind() {
+	case reflect.Pointer:
+		return object{"allOf": []any{g.schema(t.Elem())}, "nullable": true}
+	case reflect.Struct:
+		return g.structSchema(t)
+	case reflect.Map:
+		return object{"type": "object", "additionalProperties": g.schema(t.Elem())}
+	case reflect.Slice:
+		return object{"type": "array", "items": g.schema(t.Elem())}
+	case reflect.Bool:
+		return typed("boolean")
+	case reflect.Int, reflect.Int64:
+		return typed("integer")
+	default:
+		return typed("string")
+	}
+}
+
+// structSchema регистрирует схему в components и возвращает ссылку. Поля без omitempty обязательны.
+func (g *generator) structSchema(t reflect.Type) any {
+	name := t.Name()
+	if alias, ok := schemaNames[name]; ok {
+		name = alias
+	}
+
+	if _, ok := g.schemas[name]; ok {
+		return ref(name)
+	}
+
+	g.schemas[name] = nil
+	props := object{}
+	required := []string{}
+
+	for i := range t.NumField() {
+		f := t.Field(i)
+		tag := f.Tag.Get("json")
+		jsonName, _, _ := strings.Cut(tag, ",")
+
+		if jsonName == "" || jsonName == "-" {
+			continue
+		}
+
+		props[jsonName] = g.schema(f.Type)
+
+		if !strings.Contains(tag, "omitempty") {
+			required = append(required, jsonName)
+		}
+	}
+
+	g.schemas[name] = object{"type": "object", "properties": props, "required": required, "additionalProperties": false}
+
+	return ref(name)
+}
+
+func jsonContent(schema any) object {
+	return object{"application/json": object{"schema": schema}}
+}
+
+type operation struct {
+	path, method, summary string
+	body, result          any
+	public                bool
+	parameters            []any
+}
+
+func (g *generator) add(op operation) {
+	spec := object{
+		"summary": op.summary,
+		"responses": object{
+			"200": object{"description": "Успешный ответ", "content": jsonContent(op.result)},
+			"400": description("Ошибка данных"),
+			"401": description("Требуется вход"),
+			"409": description("Конфликт revision, активный ИИ-запрос или Idempotency-Key"),
+			"429": description("Лимит запросов или бюджет"),
+			"503": description("ИИ не подключён, недоступен или предыдущий запрос завершился ошибкой"),
+		},
+	}
+
+	if op.public {
+		spec["security"] = []any{}
+	}
+
+	if op.body != nil {
+		spec["requestBody"] = object{"required": true, "content": jsonContent(op.body)}
+	}
+
+	if strings.Contains(op.path, "/ai/") {
+		spec["parameters"] = []any{object{
+			"in": "header", "name": "Idempotency-Key", "required": true,
+			"schema": object{
+				"type": "string", "minLength": coachdomain.MinIdempotencyKeyLen, "maxLength": coachdomain.MaxIdempotencyKeyLen,
+			},
+			"description": "Один ключ на логический запрос; повтор с тем же телом не вызывает модель повторно.",
+		}}
+	}
+
+	if op.parameters != nil {
+		spec["parameters"] = op.parameters
+	}
+
+	if g.paths[op.path] == nil {
+		g.paths[op.path] = object{}
+	}
+
+	g.paths[op.path].(object)[op.method] = spec
+}
+
+func (g *generator) addPaths() {
+	obj := object{"type": "object"}
+
+	g.add(operation{path: "/health", method: "get", summary: "Готовность БД и наличие ключа модели",
+		result: obj, public: true})
+	g.add(operation{path: "/v1/catalog", method: "get", summary: "12 направлений, 36 учебных вакансий, 24 примера резюме",
+		result: ref("Catalog"), public: true})
+
+	authBody := object{
+		"type": "object", "required": []string{"login", "password"},
+		"properties": object{
+			"login":    object{"type": "string", "pattern": "^[a-z0-9_]{3,32}$"},
+			"password": object{"type": "string", "minLength": 10, "maxLength": 128, "format": "password"},
+		},
+	}
+	authResult := object{
+		"type": "object", "required": []string{"token", "userId", "login"},
+		"properties": object{"token": typed("string"), "userId": typed("string"), "login": typed("string")},
+	}
+
+	for _, action := range []string{"login", "register"} {
+		g.add(operation{path: "/v1/auth/" + action, method: "post", summary: action,
+			body: authBody, result: authResult, public: true})
+	}
+
+	g.add(operation{path: "/v1/state", method: "get", summary: "Полный прогресс текущего пользователя и revision",
+		result: ref("State")})
+
+	for _, kind := range []careerdomain.CommandKind{
+		careerdomain.CommandProfile, careerdomain.CommandResume, careerdomain.CommandJob,
+		careerdomain.CommandApplication, careerdomain.CommandStep, careerdomain.CommandLegacy,
+	} {
+		g.add(operation{path: "/v1/commands/" + string(kind), method: "post",
+			summary: "Изменить " + string(kind) + " с проверкой revision; resume создаёт новую неизменяемую версию",
+			body:    ref("Command"), result: ref("State")})
+	}
+
+	aiResult := object{
+		"type": "object", "required": []string{"state", "result"},
+		"properties": object{"state": ref("State"), "result": ref("Report")},
+	}
+
+	for _, kind := range []coachdomain.Kind{
+		coachdomain.KindDiscovery, coachdomain.KindCompare, coachdomain.KindResume, coachdomain.KindStart,
+		coachdomain.KindMessage, coachdomain.KindHint, coachdomain.KindRejection,
+	} {
+		g.add(operation{path: "/v1/ai/" + string(kind), method: "post", summary: "ИИ: " + string(kind),
+			body: ref("AIInput"), result: aiResult})
+	}
+
+	g.add(operation{path: "/v1/resumes/import", method: "post", summary: "Извлечь текст PDF/DOCX/TXT; не сохраняет резюме",
+		result: obj})
+	g.paths["/v1/resumes/import"].(object)["post"].(object)["requestBody"] = object{
+		"required": true,
+		"content": object{"multipart/form-data": object{"schema": object{
+			"type": "object", "required": []string{"file"},
+			"properties": object{"file": map[string]string{"type": "string", "format": "binary"}},
+		}}},
+	}
+
+	g.addVacancyPaths()
+
+	g.add(operation{path: "/v1/usage", method: "get",
+		summary: "Фактический расход плюс незавершённые резервы; месяцы и дни UTC", result: obj})
+	g.add(operation{path: "/v1/session", method: "delete", summary: "Отозвать текущую сессию", result: obj})
+	g.add(operation{path: "/v1/account", method: "delete",
+		summary: "Удалить пользователя и данные; обезличенный расход остаётся в общем бюджете", result: obj})
+}
+
+func queryParam(name, description string, schema any) object {
+	return object{"in": "query", "name": name, "required": false, "description": description, "schema": schema}
+}
+
+func (g *generator) addVacancyPaths() {
+	directions := make([]string, 0, len(vacanciesdomain.DirectionRules))
+	for _, r := range vacanciesdomain.DirectionRules {
+		directions = append(directions, r.Direction)
+	}
+
+	g.add(operation{
+		path: "/v1/vacancies", method: "get", public: true, result: ref("VacancyPage"),
+		summary: "Реальные вакансии «Работы России» из локальной копии; свежие сверху",
+		parameters: []any{
+			queryParam("direction", "Направление каталога", object{"type": "string", "enum": directions}),
+			queryParam("region", "Код региона КЛАДР из /v1/vacancies/regions",
+				object{"type": "string", "pattern": "^[0-9]{1,13}$"}),
+			queryParam("q", "Подстрока названия", object{"type": "string", "maxLength": 100}),
+			queryParam("noExperience", "Только без опыта", typed("boolean")),
+			queryParam("page", "Страница с нуля", object{"type": "integer", "minimum": 0, "maximum": vacanciesdomain.MaxPage}),
+			queryParam("perPage", "Размер страницы", object{
+				"type": "integer", "minimum": 1, "maximum": vacanciesdomain.MaxPerPage,
+				"default": vacanciesdomain.DefaultPerPage,
+			}),
+		},
+	})
+	g.add(operation{path: "/v1/vacancies/regions", method: "get", public: true,
+		summary: "Регионы, в которых есть вакансии, с количеством",
+		result:  object{"type": "array", "items": ref("VacancyRegion")}})
+	g.add(operation{path: "/v1/vacancies/{id}", method: "get", public: true,
+		summary: "Одна вакансия; 404, если снята с публикации",
+		result:  ref("Vacancy"),
+		parameters: []any{
+			object{"in": "path", "name": "id", "required": true, "schema": typed("string")},
+		}})
+}
+
+func (g *generator) document() object {
+	return object{
+		"openapi": "3.0.3",
+		"info": map[string]string{
+			"title":   "Оффер API",
+			"version": "0.2.0",
+			"description": "REST API Go-бэкенда. Авторизация Bearer. Данные пользователя доступны только владельцу. " +
+				"Команды принимают revision; при 409 обновить state, не теряя локальный черновик. " +
+				"Отсутствие API-ключа не включает фиктивный ИИ.",
+		},
+		"servers":  []any{map[string]string{"url": "http://127.0.0.1:8080"}},
+		"security": []any{object{"session": []string{}}},
+		"paths":    g.paths,
+		"components": object{
+			"schemas":         g.schemas,
+			"securitySchemes": object{"session": map[string]string{"type": "http", "scheme": "bearer"}},
+		},
+	}
 }
