@@ -27,6 +27,18 @@ func newTestExtractor() *extractor {
 	}}
 }
 
+// skipWithoutTool пропускает тест локально, но в CI (CI=true) отсутствие инструмента — ошибка:
+// иначе проверка DOCX тихо перестала бы выполняться.
+func skipWithoutTool(t *testing.T, format string, args ...any) {
+	t.Helper()
+
+	if os.Getenv("CI") != "" {
+		t.Fatalf(format, args...)
+	}
+
+	t.Skipf(format, args...)
+}
+
 func docx(text string, pages int) []byte {
 	var b bytes.Buffer
 
@@ -87,11 +99,11 @@ func TestDOCXRendered(t *testing.T) {
 
 	e := newTestExtractor()
 	if _, err := exec.LookPath(e.cfg.LibreOfficeBin); err != nil {
-		t.Skipf("LibreOffice not found (%s)", e.cfg.LibreOfficeBin)
+		skipWithoutTool(t, "LibreOffice not found (%s)", e.cfg.LibreOfficeBin)
 	}
 
 	if _, err := exec.LookPath("pdfinfo"); err != nil {
-		t.Skip("pdfinfo not found")
+		skipWithoutTool(t, "pdfinfo not found")
 	}
 
 	text, err := e.Extract(context.Background(), "r.docx", docx("Я помогал покупателям", 2))
