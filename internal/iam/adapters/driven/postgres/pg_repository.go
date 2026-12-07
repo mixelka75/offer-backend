@@ -56,6 +56,14 @@ func (p *pgRepo) GetCredentialsByLogin(
 	return result, nil
 }
 
+func (p *pgRepo) UpdatePasswordHash(ctx context.Context, userID, passwordHash string) error {
+	if _, err := p.db.ExecContext(ctx, queryUpdatePasswordHash, userID, passwordHash); err != nil {
+		return fmt.Errorf("pgRepo.UpdatePasswordHash(userID: %s): %w", userID, err)
+	}
+
+	return nil
+}
+
 func (p *pgRepo) CreateSession(ctx context.Context, cmd domain.CreateSessionCmd, ttl time.Duration) error {
 	if _, err := p.db.ExecContext(ctx, queryInsertSession, cmd.TokenHash, cmd.UserID, ttl.Seconds()); err != nil {
 		return fmt.Errorf("pgRepo.CreateSession(userID: %s): %w", cmd.UserID, err)

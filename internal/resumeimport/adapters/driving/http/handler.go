@@ -24,7 +24,6 @@ func NewHandler(svc ports.Service, maxFileBytes int64) *Handler {
 	return &Handler{svc: svc, maxFileBytes: maxFileBytes}
 }
 
-// Import принимает multipart/form-data с полем file.
 func (h *Handler) Import(c fiber.Ctx) (err error) {
 	header, err := c.FormFile("file")
 	if err != nil {

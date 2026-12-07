@@ -2,9 +2,6 @@ package domain
 
 import "strings"
 
-// DirectionRule связывает направление каталога с поисковыми запросами к источнику.
-// Полнотекстовый поиск источника шумный («кассир» находит «бухгалтера-кассира»), поэтому
-// вакансия принимается, только если её название содержит одну из основ Stems и ни одной из Exclude.
 type DirectionRule struct {
 	Direction string
 	Queries   []string
@@ -12,8 +9,6 @@ type DirectionRule struct {
 	Exclude   []string
 }
 
-// DirectionRules — порядок важен: вакансия, подходящая под несколько направлений, остаётся в первом.
-// Поэтому разработка идёт раньше инженерии («инженер-программист»), а бухгалтерия раньше розницы.
 var DirectionRules = []DirectionRule{
 	{
 		Direction: "development",
@@ -79,7 +74,6 @@ var DirectionRules = []DirectionRule{
 	},
 }
 
-// Matches — подходит ли название вакансии под направление.
 func (r DirectionRule) Matches(title string) bool {
 	title = strings.ToLower(title)
 
@@ -98,7 +92,6 @@ func (r DirectionRule) Matches(title string) bool {
 	return false
 }
 
-// KnownDirection — есть ли правило для направления.
 func KnownDirection(id string) bool {
 	for _, r := range DirectionRules {
 		if r.Direction == id {

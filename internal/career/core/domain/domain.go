@@ -1,5 +1,3 @@
-// Package domain — модели «карьерного» состояния пользователя: профиль, версии резюме,
-// вакансии, отклики, тренировки и отчёты. Всё состояние хранится одним JSONB-документом.
 package domain
 
 import shareddomain "offer-backend/internal/shared/core/domain"
@@ -34,7 +32,6 @@ var (
 	)
 )
 
-// Пределы размеров в JSON-байтах.
 const (
 	MaxStateBytes   = 4 * 1024 * 1024
 	MaxProfileBytes = 40_000
@@ -95,7 +92,6 @@ type Application struct {
 	Note          string `json:"note"`
 }
 
-// ValidateStage — пример доменной проверки, которая живёт рядом с моделью, а не в handler.
 func (a Application) ValidateStage() error {
 	for _, stage := range ApplicationStages {
 		if a.Stage == stage {
@@ -121,7 +117,6 @@ type Recommendation struct {
 	Gaps      string `json:"gaps"`
 }
 
-// Report — сохранённый результат ИИ (разбор, рекомендации, итог тренировки).
 type Report struct {
 	SourceTexts     map[string]string `json:"sourceTexts"`
 	ID              string            `json:"id"`
@@ -143,7 +138,6 @@ type Message struct {
 	Text string `json:"text"`
 }
 
-// Simulation — учебное собеседование. Job и Resume — снимки на момент старта.
 type Simulation struct {
 	ID          string    `json:"id"`
 	Job         Job       `json:"job"`
@@ -167,8 +161,6 @@ type State struct {
 	LegacyImported bool          `json:"legacyImported"`
 }
 
-// Normalize заменяет nil-срезы пустыми, чтобы клиент всегда получал [] вместо null.
-// Новый пользователь создаётся модулем iam с состоянием '{}'.
 func (s *State) Normalize() {
 	if s.Resumes == nil {
 		s.Resumes = []Resume{}
@@ -195,7 +187,6 @@ func (s *State) Normalize() {
 	}
 }
 
-// FindResume ищет конкретную версию резюме пользователя.
 func (s *State) FindResume(id string, version int) (Resume, error) {
 	for _, r := range s.Resumes {
 		if r.ID == id && r.Version == version {
@@ -217,7 +208,6 @@ const (
 	CommandLegacy      CommandKind = "legacy"
 )
 
-// Command — тело POST /v1/commands/{kind}. Заполнено ровно одно поле под kind.
 type Command struct {
 	Revision    int          `json:"revision" validate:"gte=0"`
 	Profile     *Profile     `json:"profile,omitempty"`

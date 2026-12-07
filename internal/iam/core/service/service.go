@@ -12,8 +12,7 @@ import (
 )
 
 const (
-	rateWindow = 15 * time.Minute
-	// Одновременных проверок Argon2 (64 MiB каждая) не больше этого числа.
+	rateWindow          = 15 * time.Minute
 	maxConcurrentHashes = 4
 	minTokenLen         = 32
 
@@ -52,12 +51,17 @@ func (s *Service) SignUp(ctx context.Context, req domain.Credentials) (result do
 		return result, domain.ErrTooManySignUps
 	}
 
+	passwordHash, err := hashPassword(req.Password)
+	if err != nil {
+		return result, fmt.Errorf("iamService.SignUp: %w", err)
+	}
+
 	userID := shareddomain.NewID()
 
 	err = s.pgRepo.CreateUser(ctx, domain.CreateUserCmd{
 		UserID:       userID,
 		Login:        req.Login,
-		PasswordHash: hashPassword(req.Password),
+		PasswordHash: passwordHash,
 	})
 	if err != nil {
 		if errors.Is(err, shareddomain.ErrConflict) {
@@ -79,8 +83,7 @@ func (s *Service) SignIn(ctx context.Context, req domain.Credentials) (result do
 
 	creds, err := s.pgRepo.GetCredentialsByLogin(ctx, req.Login)
 	if errors.Is(err, shareddomain.ErrNotFound) {
-		// Тратим то же время, что и на проверку пароля, чтобы не раскрывать существование логина.
-		hashPassword(req.Password)
+		burnPasswordCheck(req.Password)
 
 		return result, domain.ErrWrongPassword
 	}
@@ -89,15 +92,27 @@ func (s *Service) SignIn(ctx context.Context, req domain.Credentials) (result do
 		return result, fmt.Errorf("iamService.SignIn.GetCredentialsByLogin(login: %s): %w", req.Login, err)
 	}
 
-	if !verifyPassword(creds.PasswordHash, req.Password) {
+	ok, needsRehash := verifyPassword(creds.PasswordHash, req.Password)
+	if !ok {
 		return result, domain.ErrWrongPassword
+	}
+
+	if needsRehash {
+		s.rehash(ctx, creds.UserID, req.Password)
 	}
 
 	return s.startSession(ctx, creds.UserID, req.Login)
 }
 
-// prepareAuth проверяет лимиты по IP и логину и занимает слот для Argon2.
-// Вызывающий обязан вызвать release.
+func (s *Service) rehash(ctx context.Context, userID, password string) {
+	passwordHash, err := hashPassword(password)
+	if err != nil {
+		return
+	}
+
+	_ = s.pgRepo.UpdatePasswordHash(ctx, userID, passwordHash)
+}
+
 func (s *Service) prepareAuth(
 	ctx context.Context,
 	req domain.Credentials,
@@ -183,7 +198,6 @@ func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
 }
 
 func (s *Service) Allow(ctx context.Context, bucket string, limit int) (bool, error) {
-	// В БД ключ хранится хешем, чтобы в таблице не лежали IP и логины.
 	hits, err := s.pgRepo.HitRateLimit(ctx, shareddomain.Hash(bucket), rateWindow)
 	if err != nil {
 		return false, fmt.Errorf("iamService.Allow.HitRateLimit(limit: %d): %w", limit, err)

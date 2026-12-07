@@ -15,9 +15,8 @@ import (
 )
 
 const (
-	docxDocument = "word/document.xml"
-	docxAppProps = "docProps/app.xml"
-	// maxDocxUnpacked защищает от ZIP-бомб.
+	docxDocument    = "word/document.xml"
+	docxAppProps    = "docProps/app.xml"
 	maxDocxUnpacked = 20 * 1024 * 1024
 )
 
@@ -40,7 +39,6 @@ func (e *extractor) extractDOCX(ctx context.Context, content []byte) (text strin
 		return "", invalid(fmt.Sprintf("Документ превышает %d страниц", e.cfg.Limits.MaxPages))
 	}
 
-	// Метаданные о страницах могут устареть: настоящее число страниц даёт только рендер.
 	if err = e.checkRenderedPages(ctx, content); err != nil {
 		return "", err
 	}
@@ -48,7 +46,6 @@ func (e *extractor) extractDOCX(ctx context.Context, content []byte) (text strin
 	return text, nil
 }
 
-// readDOCX достаёт word/document.xml и число страниц из docProps/app.xml.
 func (e *extractor) readDOCX(content []byte) (document []byte, pages int, err error) {
 	z, err := zip.NewReader(bytes.NewReader(content), int64(len(content)))
 	if err != nil {
@@ -107,8 +104,6 @@ func (e *extractor) readZipEntry(f *zip.File) ([]byte, error) {
 	return data, nil
 }
 
-// docxText собирает текст из <w:t>, переводит <w:tab>, <w:br> и абзацы в пробельные символы
-// и считает явные разрывы страниц.
 func docxText(document []byte) (text string, pageBreaks int, err error) {
 	dec := xml.NewDecoder(bytes.NewReader(document))
 
@@ -167,7 +162,6 @@ func isPageBreak(br xml.StartElement) bool {
 	return false
 }
 
-// checkRenderedPages конвертирует DOCX в PDF через LibreOffice и считает страницы.
 func (e *extractor) checkRenderedPages(ctx context.Context, content []byte) (err error) {
 	dir, err := os.MkdirTemp("", "offer-docx-")
 	if err != nil {
@@ -180,7 +174,6 @@ func (e *extractor) checkRenderedPages(ctx context.Context, content []byte) (err
 		return err
 	}
 
-	// Отдельный профиль LibreOffice на каждый вызов: параллельные запуски не мешают друг другу.
 	convert := exec.CommandContext(ctx, e.cfg.LibreOfficeBin,
 		"-env:UserInstallation=file://"+dir+"/profile",
 		"--headless", "--convert-to", "pdf", "--outdir", dir, path)

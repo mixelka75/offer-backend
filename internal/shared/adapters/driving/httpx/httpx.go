@@ -1,4 +1,3 @@
-// Package httpx — общие помощники для fiber-обработчиков: разбор тела, валидация и ответы с ошибками.
 package httpx
 
 import (
@@ -19,13 +18,10 @@ const defaultErrorMessage = "Не удалось выполнить запрос
 
 var validate = validator.New(validator.WithRequiredStructEnabled())
 
-// ErrorBody — единый формат ошибки API.
 type ErrorBody struct {
 	Error string `json:"error"`
 }
 
-// ValidateBody строго разбирает JSON: неизвестные поля и лишние объекты отклоняются,
-// затем проверяются теги validate.
 func ValidateBody(c fiber.Ctx, out any) error {
 	dec := json.NewDecoder(bytes.NewReader(c.Body()))
 	dec.DisallowUnknownFields()
@@ -49,14 +45,12 @@ func ValidateStruct(v any) error {
 	return nil
 }
 
-// JSON отправляет ответ без кэширования: в API лежат персональные данные.
 func JSON(c fiber.Ctx, status int, v any) error {
 	c.Set(fiber.HeaderCacheControl, "no-store")
 
 	return c.Status(status).JSON(v)
 }
 
-// StatusOf переводит вид доменной ошибки в HTTP-статус.
 func StatusOf(err error) int {
 	kinds := []struct {
 		kind   error
@@ -82,8 +76,6 @@ func StatusOf(err error) int {
 	return http.StatusInternalServerError
 }
 
-// ErrorHandler — глобальный обработчик ошибок fiber. Внутренние детали наружу не уходят,
-// а неизвестные ошибки пишутся в лог.
 func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
 	return func(c fiber.Ctx, err error) error {
 		var fiberErr *fiber.Error
@@ -98,8 +90,6 @@ func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
 			message = defaultErrorMessage
 		}
 
-		// Известные доменные 5xx (модель недоступна, ИИ не настроен) — предупреждение,
-		// неизвестные ошибки — ERROR: это баг или сбой инфраструктуры.
 		if status >= http.StatusInternalServerError {
 			level := slog.LevelError
 			if ok {

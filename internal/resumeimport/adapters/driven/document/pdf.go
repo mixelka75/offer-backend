@@ -40,7 +40,6 @@ func (e *extractor) extractPDF(ctx context.Context, content []byte) (text string
 	}
 	defer func() { _ = f.Close() }()
 
-	// Читаем на байт больше предела: сервис увидит превышение и отклонит текст.
 	data, err := io.ReadAll(io.LimitReader(f, int64(e.cfg.Limits.MaxTextBytes)+1))
 	if err != nil {
 		return "", err

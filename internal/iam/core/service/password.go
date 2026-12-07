@@ -1,33 +1,76 @@
 package service
 
 import (
-	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
+	"fmt"
 	"strings"
+	"sync"
 
 	"golang.org/x/crypto/argon2"
+	"golang.org/x/crypto/bcrypt"
 )
 
-// Параметры Argon2id: 64 MiB, 3 прохода, 2 потока, ключ 32 байта, соль 16 байт.
-const (
-	argonTime    = 3
-	argonMemory  = 64 * 1024
-	argonThreads = 2
-	argonKeyLen  = 32
-	saltLen      = 16
-)
+const bcryptCost = 11
 
-// hashPassword возвращает "salt.key" в base64 — формат совпадает со старой БД.
-func hashPassword(password string) string {
-	salt := make([]byte, saltLen)
-	_, _ = rand.Read(salt)
-	key := argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+func hashPassword(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword(prehash(password), bcryptCost)
+	if err != nil {
+		return "", fmt.Errorf("hashPassword: %w", err)
+	}
 
-	return base64.RawStdEncoding.EncodeToString(salt) + "." + base64.RawStdEncoding.EncodeToString(key)
+	return string(hash), nil
 }
 
-func verifyPassword(stored, password string) bool {
+func verifyPassword(stored, password string) (ok, needsRehash bool) {
+	if !isBcrypt(stored) {
+		ok = verifyLegacyArgon2(stored, password)
+
+		return ok, ok
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(stored), prehash(password)); err != nil {
+		return false, false
+	}
+
+	cost, err := bcrypt.Cost([]byte(stored))
+
+	return true, err != nil || cost != bcryptCost
+}
+
+func prehash(password string) []byte {
+	sum := sha256.Sum256([]byte(password))
+
+	return []byte(base64.StdEncoding.EncodeToString(sum[:]))
+}
+
+func isBcrypt(stored string) bool {
+	return strings.HasPrefix(stored, "$2a$") || strings.HasPrefix(stored, "$2b$") || strings.HasPrefix(stored, "$2y$")
+}
+
+var dummy = sync.OnceValue(func() []byte {
+	hash, err := bcrypt.GenerateFromPassword(prehash("dummy-password"), bcryptCost)
+	if err != nil {
+		panic(errors.Join(errors.New("iam: dummy bcrypt hash"), err))
+	}
+
+	return hash
+})
+
+func burnPasswordCheck(password string) {
+	_ = bcrypt.CompareHashAndPassword(dummy(), prehash(password))
+}
+
+const (
+	legacyArgonTime    = 3
+	legacyArgonMemory  = 64 * 1024
+	legacyArgonThreads = 2
+	legacyArgonKeyLen  = 32
+)
+
+func verifyLegacyArgon2(stored, password string) bool {
 	salt, key, ok := strings.Cut(stored, ".")
 	if !ok {
 		return false
@@ -39,11 +82,12 @@ func verifyPassword(stored, password string) bool {
 	}
 
 	keyBytes, err := base64.RawStdEncoding.DecodeString(key)
-	if err != nil {
+	if err != nil || len(keyBytes) != legacyArgonKeyLen {
 		return false
 	}
 
-	actual := argon2.IDKey([]byte(password), saltBytes, argonTime, argonMemory, argonThreads, argonKeyLen)
+	actual := argon2.IDKey([]byte(password), saltBytes, legacyArgonTime, legacyArgonMemory, legacyArgonThreads,
+		legacyArgonKeyLen)
 
 	return subtle.ConstantTimeCompare(keyBytes, actual) == 1
 }

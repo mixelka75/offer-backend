@@ -67,8 +67,6 @@ func (s *Service) UntilNextSync(ctx context.Context) (time.Duration, error) {
 	return max(last.Add(s.cfg.Interval).Sub(s.now()), 0), nil
 }
 
-// Sync проходит по правилам направлений, собирает вакансии и сохраняет одним пакетом.
-// Устаревшие удаляются, только если все запросы прошли: при сбое источника выдача не пустеет.
 func (s *Service) Sync(ctx context.Context) (report domain.SyncReport, err error) {
 	startedAt := s.now()
 	modifiedFrom := startedAt.Add(-s.cfg.MaxAge)
@@ -128,8 +126,6 @@ func (s *Service) Sync(ctx context.Context) (report domain.SyncReport, err error
 	return report, nil
 }
 
-// accept чистит вакансии страницы и оставляет подходящие под направление. Вакансия, уже взятая
-// предыдущим правилом, повторно не добавляется.
 func (s *Service) accept(
 	rule domain.DirectionRule,
 	items []domain.Vacancy,
@@ -154,7 +150,6 @@ func (s *Service) accept(
 	return batch
 }
 
-// sleep ждёт d или отмены контекста; false — контекст отменён.
 func sleep(ctx context.Context, d time.Duration) bool {
 	if d <= 0 {
 		return ctx.Err() == nil

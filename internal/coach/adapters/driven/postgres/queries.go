@@ -1,7 +1,5 @@
 package postgres
 
-// Ключ глобальной advisory-блокировки резервирования: проверка бюджета и вставка резерва
-// выполняются строго по одной, чтобы параллельные запросы не превысили общий лимит.
 const reserveLockKey = 762832
 
 const (
@@ -25,7 +23,6 @@ from ai_requests
 where user_id = $1
   and status = 'pending'`
 
-	// Суммы берутся за текущий месяц UTC (сессия открывается с timezone=UTC).
 	querySelectMonthlySpend = `select coalesce(sum(cost), 0)                           as total
      , coalesce(sum(cost) filter (where user_id = $1), 0) as user_spent
      , count(*) filter (where user_id = $1
@@ -49,7 +46,6 @@ set status      = 'failed'
   , finished_at = now()
 where request_key = $1`
 
-	// Резерв (cost) сохраняется: оборванный запрос мог быть оплачен.
 	queryMarkStaleFailed = `update ai_requests
 set status      = 'failed'
   , finished_at = now()

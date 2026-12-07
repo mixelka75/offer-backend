@@ -1,4 +1,3 @@
-// Package domain — импорт резюме из файла в неподтверждённый черновик.
 package domain
 
 import (
@@ -26,7 +25,6 @@ var (
 	)
 )
 
-// ImportsPer15Min — сколько импортов пользователь может сделать за окно лимитера iam.
 const ImportsPer15Min = 30
 
 type ImportReq struct {
@@ -34,8 +32,6 @@ type ImportReq struct {
 	Content  []byte
 }
 
-// ImportResult — извлечённый текст и черновик. Пользователь сам распределяет текст по полям
-// и подтверждает факты, поэтому NeedsConfirmation всегда true.
 type ImportResult struct {
 	Text              string              `json:"text"`
 	Resume            careerdomain.Resume `json:"resume"`

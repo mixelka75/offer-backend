@@ -16,7 +16,6 @@ const (
 	sectionContacts
 )
 
-// headings — распространённые русские заголовки разделов резюме.
 var headings = map[string]section{
 	"навыки":                sectionSkills,
 	"ключевые навыки":       sectionSkills,
@@ -31,8 +30,6 @@ var headings = map[string]section{
 	"контактная информация": sectionContacts,
 }
 
-// DraftFromText раскладывает текст по разделам по заголовкам. Весь текст сохраняется:
-// то, что до первого заголовка, попадает в опыт. Черновик не подтверждён.
 func DraftFromText(title, text string) careerdomain.Resume {
 	var parts [sectionContacts + 1]strings.Builder
 

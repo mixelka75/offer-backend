@@ -2,7 +2,6 @@ package domain
 
 import "context"
 
-// Principal — аутентифицированный пользователь текущего запроса.
 type Principal struct {
 	UserID string
 }
@@ -19,7 +18,6 @@ func PrincipalFromContext(ctx context.Context) (Principal, bool) {
 	return principal, ok
 }
 
-// RequirePrincipal возвращает пользователя или ErrUnauthorized, если middleware его не положил.
 func RequirePrincipal(ctx context.Context) (Principal, error) {
 	principal, ok := PrincipalFromContext(ctx)
 	if !ok || principal.UserID == "" {

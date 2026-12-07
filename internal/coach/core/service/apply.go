@@ -8,7 +8,6 @@ import (
 	shareddomain "offer-backend/internal/shared/core/domain"
 )
 
-// applyResult записывает проверенный ответ модели в состояние пользователя.
 func (s *Service) applyResult(
 	ctx context.Context,
 	state *careerdomain.State,
@@ -29,14 +28,12 @@ func (s *Service) applyResult(
 	case domain.KindMessage:
 		return continueSimulation(state, req, r)
 	case domain.KindDiscovery, domain.KindCompare, domain.KindResume, domain.KindHint, domain.KindRejection:
-		// Подсказки сохраняются как отчёты и никогда не вставляются в переписку как реплики HR.
 		state.Reports = append(state.Reports, *r)
 	}
 
 	return nil
 }
 
-// startSimulation фиксирует снимки вакансии и версии резюме: дальнейшие правки на тренировку не влияют.
 func (s *Service) startSimulation(
 	ctx context.Context,
 	state *careerdomain.State,
@@ -69,8 +66,6 @@ func (s *Service) startSimulation(
 	return nil
 }
 
-// continueSimulation добавляет ответ кандидата и реплику HR. Итог допустим только между
-// MinInterviewAnswers и MaxInterviewAnswers ответами, на последнем — обязателен.
 func continueSimulation(state *careerdomain.State, req domain.GenerateReq, r *careerdomain.Report) error {
 	sim := findSimulation(*state, req.SessionID)
 	if sim == nil {
@@ -101,7 +96,6 @@ func continueSimulation(state *careerdomain.State, req domain.GenerateReq, r *ca
 	return nil
 }
 
-// normalizeReport — клиент всегда получает массивы, а не null.
 func normalizeReport(r *careerdomain.Report) {
 	if r.Findings == nil {
 		r.Findings = []careerdomain.Finding{}

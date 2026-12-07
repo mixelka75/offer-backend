@@ -11,13 +11,10 @@ type Service interface {
 	List(ctx context.Context, filter domain.ListFilter) (domain.Page, error)
 	Get(ctx context.Context, id string) (domain.Vacancy, error)
 	Regions(ctx context.Context) ([]domain.Region, error)
-	// Sync забирает свежие вакансии из источника. Ошибки отдельных запросов не прерывают синхронизацию.
 	Sync(ctx context.Context) (domain.SyncReport, error)
-	// UntilNextSync — сколько ждать до следующей синхронизации с учётом прошлого запуска.
 	UntilNextSync(ctx context.Context) (time.Duration, error)
 }
 
-// Source — внешний источник вакансий. Адаптер отдаёт сырые поля; чистка и направление — забота сервиса.
 type Source interface {
 	Search(ctx context.Context, q domain.SourceQuery) ([]domain.Vacancy, error)
 }

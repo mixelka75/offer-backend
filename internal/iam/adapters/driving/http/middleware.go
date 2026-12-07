@@ -15,8 +15,6 @@ func NewMiddleware(svc ports.Service) *Middleware {
 	return &Middleware{svc: svc}
 }
 
-// Auth проверяет Bearer-токен и кладёт Principal в context запроса.
-// Дальше сервисы берут пользователя через shareddomain.RequirePrincipal(ctx).
 func (m *Middleware) Auth() fiber.Handler {
 	return func(c fiber.Ctx) error {
 		principal, err := m.svc.Authorize(c.Context(), bearerToken(c))

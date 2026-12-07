@@ -1,4 +1,3 @@
-// Package trudvsem — driven-адаптер источника вакансий поверх клиента pkg/trudvsem.
 package trudvsem
 
 import (
@@ -37,7 +36,6 @@ func (s *source) Search(ctx context.Context, q domain.SourceQuery) (result []dom
 	return result, nil
 }
 
-// toDomain переносит только нужные поля; контакты в DTO клиента даже не разбираются.
 func toDomain(v trudvsem.Vacancy) domain.Vacancy {
 	title := v.JobName
 	if title == "" {

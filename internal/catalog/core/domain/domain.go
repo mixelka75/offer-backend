@@ -4,14 +4,12 @@ import shareddomain "offer-backend/internal/shared/core/domain"
 
 var ErrJobNotFound = shareddomain.NewError(shareddomain.ErrNotFound, "Вакансия не найдена")
 
-// Direction — профессиональное направление (food, retail, development…).
 type Direction struct {
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 }
 
-// Job — учебная вакансия каталога.
 type Job struct {
 	ID           string   `json:"id"`
 	Direction    string   `json:"direction"`
@@ -26,7 +24,6 @@ type Job struct {
 	Educational  bool     `json:"educational"`
 }
 
-// SampleResume — вымышленное резюме-пример. Это не данные пользователя.
 type SampleResume struct {
 	ID         string `json:"id"`
 	Version    int    `json:"version"`

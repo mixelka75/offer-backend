@@ -14,8 +14,7 @@ import (
 )
 
 type Service struct {
-	pgRepo ports.PGRepository
-	// catalog нужен, чтобы отклик и тренировка могли ссылаться на учебную вакансию каталога.
+	pgRepo  ports.PGRepository
 	catalog catalogports.Service
 }
 
@@ -89,7 +88,6 @@ func (s *Service) FindJob(ctx context.Context, state domain.State, id string) (j
 	return jobFromCatalog(catalogJob), nil
 }
 
-// jobFromCatalog — у каждого модуля своя модель вакансии, связь только через этот маппинг.
 func jobFromCatalog(j catalogdomain.Job) domain.Job {
 	return domain.Job{
 		ID:           j.ID,

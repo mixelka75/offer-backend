@@ -1,5 +1,3 @@
-// Package domain — реальные вакансии из внешних источников. Учебные вакансии живут в catalog;
-// эти приходят по синхронизации, хранятся в БД и отдаются без обращения к источнику.
 package domain
 
 import (
@@ -22,8 +20,6 @@ var (
 	ErrUnknownDirection = shareddomain.NewError(shareddomain.ErrValidation, "Неизвестное направление")
 )
 
-// Vacancy — нормализованная вакансия. Поля, общие с career.Job, названы так же, чтобы клиент мог
-// сохранить вакансию себе командой job без перекладывания.
 type Vacancy struct {
 	ID              string    `json:"id"`
 	Source          string    `json:"source"`
@@ -48,7 +44,6 @@ type Vacancy struct {
 	ModifiedAt      time.Time `json:"modifiedAt"`
 }
 
-// ListFilter — фильтр выдачи. Page считается с нуля.
 type ListFilter struct {
 	Direction    string `query:"direction" validate:"omitempty,max=32"`
 	Region       string `query:"region" validate:"omitempty,numeric,max=13"`
@@ -71,7 +66,6 @@ type Region struct {
 	Count int    `json:"count" db:"count"`
 }
 
-// SourceQuery — один запрос к источнику.
 type SourceQuery struct {
 	Text         string
 	ModifiedFrom time.Time
@@ -79,17 +73,13 @@ type SourceQuery struct {
 	PerPage      int
 }
 
-// SyncConfig — как часто и насколько глубоко ходить в источник.
 type SyncConfig struct {
-	Interval time.Duration
-	// PagesPerQuery — сколько страниц брать на каждый поисковый запрос направления.
+	Interval      time.Duration
 	PagesPerQuery int
 	PerPage       int
-	// MaxAge — берём только вакансии, обновлённые за этот срок.
-	MaxAge time.Duration
-	// Retention — вакансия, которую синхронизация не видела дольше этого срока, удаляется.
-	Retention    time.Duration
-	RequestDelay time.Duration
+	MaxAge        time.Duration
+	Retention     time.Duration
+	RequestDelay  time.Duration
 }
 
 type SyncReport struct {

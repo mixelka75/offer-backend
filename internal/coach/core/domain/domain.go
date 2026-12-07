@@ -1,4 +1,3 @@
-// Package domain — ИИ-тренер: сценарии генерации, бюджет и журнал запросов к модели.
 package domain
 
 import (
@@ -8,7 +7,6 @@ import (
 	shareddomain "offer-backend/internal/shared/core/domain"
 )
 
-// Kind — сценарий ИИ из пути POST /v1/ai/{kind}.
 type Kind string
 
 const (
@@ -30,7 +28,6 @@ func (k Kind) Valid() bool {
 	}
 }
 
-// Interactive — сценарии учебного собеседования: короткие ответы и меньший лимит токенов.
 func (k Kind) Interactive() bool {
 	return k == KindStart || k == KindMessage || k == KindHint
 }
@@ -39,28 +36,21 @@ const (
 	MinIdempotencyKeyLen = 16
 	MaxIdempotencyKeyLen = 128
 
-	// Ответ модели в токенах: тренировка — короткие реплики, разборы — подробные.
 	MaxTokensInteractive = 2048
 	MaxTokensReport      = 4096
 
-	// MaxRequestBytes — предел полного запроса к провайдеру.
 	MaxRequestBytes = 100_000
 
-	// Ценовые ограничения провайдера в USD за миллион токенов. Ими же считается верхняя оценка резерва.
 	MaxPromptPricePerM     = 0.15
 	MaxCompletionPricePerM = 0.40
-	// reservePromptOverhead — запас входных токенов сверх длины запроса в байтах.
-	reservePromptOverhead = 2048
-	perMillion            = 1e6
+	reservePromptOverhead  = 2048
+	perMillion             = 1e6
 
-	// Интервью: до MinInterviewAnswers итог запрещён, на MaxInterviewAnswers обязателен.
 	MinInterviewAnswers = 5
 	MaxInterviewAnswers = 10
 
-	// MaxSourceTextRunes — сколько текста источника сохраняется рядом с выводом.
 	MaxSourceTextRunes = 2000
 
-	// Ограничения размера ответа (проверяются и схемой, и сервером).
 	MaxQuestions       = 5
 	MaxRecommendations = 5
 	MinRecommendations = 3
@@ -68,13 +58,11 @@ const (
 	MaxSteps           = 8
 )
 
-// ReserveUSD — верхняя оценка стоимости запроса: вход по байтам запроса, выход по максимуму токенов.
 func ReserveUSD(requestBytes, maxTokens int) float64 {
 	return float64(requestBytes+reservePromptOverhead)*MaxPromptPricePerM/perMillion +
 		float64(maxTokens)*MaxCompletionPricePerM/perMillion
 }
 
-// Виды выводов (findings.kind).
 const (
 	FindingEvidence        = "evidence"
 	FindingWeakDescription = "weak_description"
@@ -91,27 +79,22 @@ var FindingKinds = []string{
 	FindingObservation, FindingHypothesis, FindingResolved, FindingRemaining,
 }
 
-// Итог тренировки (report.outcome).
 const (
 	OutcomeNone       = ""
 	OutcomeInvitation = "invitation"
 	OutcomeRejection  = "rejection"
 )
 
-// Готовность к направлению (recommendations.readiness).
 const (
 	ReadinessNow     = "now"
 	ReadinessPrepare = "prepare"
 )
 
-// Роли сообщений тренировки.
 const (
 	RoleHR   = "hr"
 	RoleUser = "user"
 )
 
-// GenerateReq — тело POST /v1/ai/{kind}. Kind и IdempotencyKey заполняет HTTP-адаптер.
-// Порядок JSON-полей важен: из них считается отпечаток запроса для идемпотентности.
 type GenerateReq struct {
 	Kind           Kind   `json:"-"`
 	IdempotencyKey string `json:"-"`
@@ -131,7 +114,6 @@ type GenerateResult struct {
 	Result careerdomain.Report `json:"result"`
 }
 
-// Usage — ответ GET /v1/usage.
 type Usage struct {
 	GlobalSpent   float64 `json:"globalSpent"`
 	UserSpent     float64 `json:"userSpent"`
@@ -142,8 +124,6 @@ type Usage struct {
 	Configured    bool    `json:"configured"`
 }
 
-// Spend — потрачено за текущий месяц (UTC) и число запросов пользователя за сегодня.
-// Включает резервы незавершённых и неудачных оплачиваемых попыток.
 type Spend struct {
 	Total         float64 `db:"total"`
 	User          float64 `db:"user_spent"`
@@ -156,7 +136,6 @@ type Budget struct {
 	UserDailyRequests int
 }
 
-// Allows — помещается ли резерв в общий и личный месячный бюджет и в дневной лимит.
 func (b Budget) Allows(spend Spend, reserve float64) bool {
 	return spend.Total+reserve <= b.GlobalMonthUSD &&
 		spend.User+reserve <= b.UserMonthUSD &&
@@ -171,10 +150,8 @@ const (
 	StatusFailed  RequestStatus = "failed"
 )
 
-// StaleAfter — через это время pending-запрос считается оборванным: резерв сохраняется, повтора нет.
 const StaleAfter = 3 * time.Minute
 
-// StoredRequest — уже существующая запись ai_requests с тем же Idempotency-Key.
 type StoredRequest struct {
 	Fingerprint string        `db:"request_hash"`
 	Status      RequestStatus `db:"status"`
@@ -189,8 +166,6 @@ type ReserveCmd struct {
 	Revision    int
 }
 
-// ReserveResult: либо Existing (запрос с этим ключом уже был), либо State — заблокированное
-// под резерв состояние пользователя.
 type ReserveResult struct {
 	Existing *StoredRequest
 	State    careerdomain.State
@@ -204,8 +179,6 @@ type CompleteCmd struct {
 	Cost   float64
 }
 
-// Prompt — всё, что уходит в модель. Context — карта источников: на её ключи модель ссылается
-// в findings.sources, и сервер это проверяет.
 type Prompt struct {
 	System    string
 	Context   map[string]any
@@ -213,8 +186,6 @@ type Prompt struct {
 	MaxTokens int
 }
 
-// Completion — разобранный ответ модели. CostKnown=false: стоимость не пришла, списывается весь резерв.
-// Стоимость может быть известна и при ошибке (например, ответ оборван по длине).
 type Completion struct {
 	Report    careerdomain.Report
 	CostUSD   float64
@@ -257,7 +228,6 @@ var (
 		"Не найдена завершённая предыдущая попытка для этой вакансии",
 	)
 
-	// Ошибки проверки ответа модели (502).
 	ErrReportTooLarge     = newErr(shareddomain.ErrUpstream, "Ответ ИИ не прошёл проверку размера")
 	ErrFindingUnexplained = newErr(shareddomain.ErrUpstream, "ИИ не объяснил свой вывод")
 	ErrFindingKind        = newErr(shareddomain.ErrUpstream, "Неизвестный тип вывода ИИ")
@@ -275,7 +245,6 @@ var (
 		"ИИ нарушил длительность тренировки; ответ не применён",
 	)
 
-	// Ошибки провайдера.
 	ErrProviderTimeout = newErr(
 		shareddomain.ErrUnavailable,
 		"ИИ не ответил вовремя. Запрос автоматически не повторяется.",

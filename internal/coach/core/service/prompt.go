@@ -53,8 +53,6 @@ const (
 		"Интервью завершится после 5–10 ответов."
 )
 
-// buildPrompt собирает карту источников и инструкцию сценария. Ключи карты — то, на что модель
-// обязана ссылаться в findings.sources. Имя и контакты пользователя в модель не передаются.
 func (s *Service) buildPrompt(
 	ctx context.Context,
 	state careerdomain.State,
@@ -106,7 +104,6 @@ func (s *Service) buildPrompt(
 	return src, instruction, nil
 }
 
-// profileSources — профиль без имени: имя модели не нужно.
 func profileSources(p careerdomain.Profile) map[string]any {
 	src := map[string]any{}
 	for k, v := range map[string]string{
@@ -119,7 +116,6 @@ func profileSources(p careerdomain.Profile) map[string]any {
 	return src
 }
 
-// interviewSources — продолжение тренировки: вакансия и резюме берутся из снимков в самой тренировке.
 func interviewSources(
 	src map[string]any,
 	state careerdomain.State,
@@ -163,7 +159,6 @@ func interviewSources(
 	return sim.Job, sim.Resume, instruction, nil
 }
 
-// documentSources — сценарии по вакансии и подтверждённой версии резюме.
 func (s *Service) documentSources(
 	ctx context.Context,
 	src map[string]any,
