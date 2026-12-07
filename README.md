@@ -89,6 +89,8 @@ go vet ./...
 
 Сервер ничего не собирает. Секреты репозитория: `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`. Перевыложить вручную: Actions → CI → Run workflow (ветка `main`). Ручные команды на сервере выполняются в `/opt/offer-backend`, где `.env` задаёт `COMPOSE_FILE`: `docker compose ps`, `docker compose logs -f api`. Откат на один из трёх последних образов: `docker tag ghcr.io/mixelka75/offer-backend:sha-<старый> offer-backend:prod && docker compose up -d`. Настройки стенда (`POSTGRES_PASSWORD`, `OPENROUTER_API_KEY`, лимиты, см. `.env.example`) хранятся в `/opt/offer-backend/.env`, а не в git.
 
+Выход в интернет (синк вакансий, OpenRouter). На devbox весь трафик из docker-бриджей заворачивается в прозрачный прокси XRAY хоста и наружу не уходит. Поэтому для сети `offer_default` добавлено исключение: [deploy/network-route.sh](deploy/network-route.sh) ставит правило `mangle/PREROUTING … RETURN` (comment `mxl-offer-direct`). Скрипт запускается юнитом [deploy/offer-route.service](deploy/offer-route.service) после загрузки и `server-deploy.sh` после каждой выкладки. OpenRouter с IP стенда отвечает «Access denied by security policy», поэтому для ИИ напрямую этого не хватит, нужен прокси с зарубежным выходом.
+
 ### Самостоятельное развёртывание
 
 Перед публичным развёртыванием задать сильный `POSTGRES_PASSWORD`, ключ и `OFFER_DOMAIN`, собрать Android release с адресом HTTPS. `docker compose -f compose.yaml -f deploy/compose.https.yaml up -d --build` запускает Caddy с TLS. Порты API и PostgreSQL остаются на loopback. Только Caddy доступен снаружи. Указанные private CIDR доверяются для `X-Real-IP` исключительно внутри этой Docker-сети; при другой сети настройте `TRUSTED_PROXY_CIDRS`. Не выставлять API напрямую наружу.

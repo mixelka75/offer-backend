@@ -1,0 +1,16 @@
+# Ставится один раз на devbox:
+#   install -m 644 /opt/offer-backend/deploy/offer-route.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now offer-route
+[Unit]
+Description=Direct egress for the offer Docker network (bypass host XRAY tproxy)
+After=docker.service netfilter-persistent.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /opt/offer-backend/deploy/network-route.sh
+ExecStop=/bin/bash /opt/offer-backend/deploy/network-route.sh remove
+
+[Install]
+WantedBy=multi-user.target

@@ -75,6 +75,8 @@ main() {
     exit 1
   fi
   compose ps
+  # Выход в интернет для сети offer мимо XRAY хоста; нужен, если сеть пересоздали.
+  bash deploy/network-route.sh || echo "warning: direct egress rule was not applied" >&2
 
   # Оставляем несколько последних образов для ручного отката: docker tag <старый> offer-backend:prod.
   docker images "$image" --format '{{.Tag}}' | tail -n +$((keep_images + 1)) | while IFS= read -r t; do
