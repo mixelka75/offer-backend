@@ -1,5 +1,3 @@
-// Package initx — composition root: создаёт адаптеры и сервисы, связывает их и запускает HTTP-сервер.
-// Это единственное место, которое знает обо всех модулях сразу.
 package initx
 
 import (
@@ -30,12 +28,11 @@ func NewServer(cfg *config.Config, db *sqlx.DB, logger *slog.Logger) *Server {
 	trustProxy := len(cfg.Server.TrustedProxies) > 0
 
 	app := fiber.New(fiber.Config{
-		BodyLimit:    cfg.Server.BodyLimitBytes,
-		ReadTimeout:  cfg.Server.ReadTimeout,
-		WriteTimeout: cfg.Server.WriteTimeout,
-		IdleTimeout:  cfg.Server.IdleTimeout,
-		ErrorHandler: httpx.ErrorHandler(logger),
-		// X-Real-IP читается только от доверенных прокси (Caddy в deploy/), иначе берётся адрес соединения.
+		BodyLimit:        cfg.Server.BodyLimitBytes,
+		ReadTimeout:      cfg.Server.ReadTimeout,
+		WriteTimeout:     cfg.Server.WriteTimeout,
+		IdleTimeout:      cfg.Server.IdleTimeout,
+		ErrorHandler:     httpx.ErrorHandler(logger),
 		ProxyHeader:      "X-Real-IP",
 		TrustProxy:       trustProxy,
 		TrustProxyConfig: fiber.TrustProxyConfig{Proxies: cfg.Server.TrustedProxies},
@@ -44,7 +41,6 @@ func NewServer(cfg *config.Config, db *sqlx.DB, logger *slog.Logger) *Server {
 	return &Server{fiber: app, cfg: cfg, db: db, logger: logger}
 }
 
-// Run блокируется до SIGINT/SIGTERM, затем корректно останавливает сервер и фоновые воркеры.
 func (s *Server) Run() (err error) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

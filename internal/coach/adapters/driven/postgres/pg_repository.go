@@ -77,8 +77,6 @@ func (p *pgRepo) Reserve(
 	return result, nil
 }
 
-// lockState блокирует строку пользователя до конца резервирования и проверяет, что клиент видел
-// актуальную revision и что у пользователя нет другого незавершённого запроса.
 func lockState(ctx context.Context, tx *sqlx.Tx, cmd domain.ReserveCmd) (state careerdomain.State, err error) {
 	var row struct {
 		State    []byte `db:"state"`
@@ -124,7 +122,6 @@ func (p *pgRepo) Complete(ctx context.Context, cmd domain.CompleteCmd) (err erro
 	}
 	defer postgres.Rollback(tx)
 
-	// Пока запрос pending, career не меняет состояние, поэтому revision совпадает с зарезервированной.
 	state := cmd.State
 	if err = careerpg.SaveStateTx(ctx, tx, cmd.UserID, &state); err != nil {
 		return fmt.Errorf("pgRepo.Complete.SaveState: %w", err)

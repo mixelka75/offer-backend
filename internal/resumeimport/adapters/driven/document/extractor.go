@@ -1,5 +1,3 @@
-// Package document извлекает текст из TXT, DOCX (ZIP/XML и проверка страниц рендером LibreOffice)
-// и PDF (Poppler: pdfinfo, pdftotext).
 package document
 
 import (
@@ -21,9 +19,7 @@ const bytesPerMiB = 1024 * 1024
 var pagesRE = regexp.MustCompile(`(?m)^Pages:\s+(\d+)`)
 
 type Config struct {
-	Limits domain.Limits
-	// LibreOfficeBin — команда LibreOffice: "libreoffice" в Linux-образе,
-	// "/Applications/LibreOffice.app/Contents/MacOS/soffice" на macOS.
+	Limits         domain.Limits
 	LibreOfficeBin string
 }
 
@@ -35,7 +31,6 @@ func NewExtractor(cfg Config) ports.TextExtractor {
 	return &extractor{cfg: cfg}
 }
 
-// Extract выбирает разбор по расширению. Пустой и слишком длинный текст проверяет сервис.
 func (e *extractor) Extract(ctx context.Context, fileName string, content []byte) (string, error) {
 	if len(content) == 0 || int64(len(content)) > e.cfg.Limits.MaxFileBytes {
 		return "", e.errFileSize()
@@ -65,7 +60,6 @@ func invalid(message string) error {
 	return shareddomain.NewError(shareddomain.ErrValidation, message)
 }
 
-// countPages читает число страниц PDF через pdfinfo.
 func countPages(ctx context.Context, pdfPath string) (pages int, err error) {
 	info, err := exec.CommandContext(ctx, "pdfinfo", pdfPath).Output()
 	if err != nil {

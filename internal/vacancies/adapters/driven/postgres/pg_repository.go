@@ -24,7 +24,6 @@ func NewPGRepository(db *sqlx.DB) ports.PGRepository {
 	return &pgRepo{db: db}
 }
 
-// vacancyRow — строка таблицы; requirements хранятся в jsonb.
 type vacancyRow struct {
 	ID              string    `db:"id"`
 	Source          string    `db:"source"`
@@ -69,7 +68,6 @@ func (r vacancyRow) toDomain() (v domain.Vacancy, err error) {
 	return v, nil
 }
 
-// Upsert сохраняет пакет одной транзакцией: выдача не видит полусинхронизированного состояния.
 func (p *pgRepo) Upsert(ctx context.Context, vacancies []domain.Vacancy, syncedAt time.Time) (err error) {
 	tx, err := p.db.BeginTxx(ctx, nil)
 	if err != nil {

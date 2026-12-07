@@ -12,7 +12,6 @@ type Service interface {
 	DirectionIDs(ctx context.Context) ([]string, error)
 }
 
-// Repository — источник каталога. Сейчас это встроенный JSON, позже можно подменить на БД.
 type Repository interface {
 	GetCatalog(ctx context.Context) (domain.Catalog, error)
 }

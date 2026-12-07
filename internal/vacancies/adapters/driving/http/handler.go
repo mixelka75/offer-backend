@@ -18,7 +18,6 @@ func NewHandler(svc ports.Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-// List — GET /v1/vacancies?direction=&region=&q=&noExperience=&page=&perPage=
 func (h *Handler) List(c fiber.Ctx) error {
 	var filter domain.ListFilter
 	if err := c.Bind().Query(&filter); err != nil {

@@ -1,7 +1,6 @@
 package postgres
 
 const (
-	// Начальное состояние '{}' — модуль career сам дополняет пустые поля при чтении.
 	queryInsertUser = `insert into users (id, login, password, state)
 values ($1, $2, $3, '{}'::jsonb)`
 
@@ -22,7 +21,6 @@ where token_hash = $1
 
 	queryDeleteSession = `delete from sessions where token_hash = $1`
 
-	// Суммы расходов остаются, чтобы удаление аккаунта не сбрасывало общий бюджет.
 	queryAnonymizeAIRequests = `update ai_requests
 set result       = null
   , request_hash = ''

@@ -21,8 +21,6 @@ type searchResponse struct {
 	} `json:"results"`
 }
 
-// Vacancy — вакансия в формате API. Контакты (contact_list, contact_person, email) не объявлены
-// намеренно: это персональные данные, и клиент их не разбирает.
 type Vacancy struct {
 	ID              string      `json:"id"`
 	Source          string      `json:"source"`
@@ -61,9 +59,8 @@ type Company struct {
 }
 
 type Requirement struct {
-	Education string `json:"education"`
-	// Experience — требуемый опыт в годах; 0 — без опыта.
-	Experience Int `json:"experience"`
+	Education  string `json:"education"`
+	Experience Int    `json:"experience"`
 }
 
 type Category struct {
@@ -76,7 +73,6 @@ type Addresses struct {
 	} `json:"address"`
 }
 
-// Location — первый адрес работы или пустая строка.
 func (a Addresses) Location() string {
 	if len(a.Address) == 0 {
 		return ""
@@ -85,9 +81,6 @@ func (a Addresses) Location() string {
 	return a.Address[0].Location
 }
 
-// Int принимает число, число в кавычках, пустую строку и null. В строке берётся первое число:
-// API иногда кладёт в числовые поля текст вроде "от 0" или "35 000". Нечисловое значение даёт 0,
-// а не ошибку: из-за одного кривого поля не должна теряться вся страница.
 type Int int64
 
 var numberPattern = regexp.MustCompile(`-?\d[\d \x{00a0}]*(?:[.,]\d+)?`)
@@ -122,8 +115,6 @@ func (n *Int) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// Time понимает форматы API ("2026-11-06T09:02:17+0300", "2024-11-28"). Нераспознанная дата
-// остаётся нулевой: из-за одной кривой даты не должна теряться вся страница.
 type Time struct {
 	time.Time
 }

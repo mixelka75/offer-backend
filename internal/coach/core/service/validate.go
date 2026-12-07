@@ -8,8 +8,6 @@ import (
 	"offer-backend/internal/coach/core/domain"
 )
 
-// validateReport — серверная проверка ответа модели поверх схемы: схема не гарантирует,
-// что провайдер её соблюдёт.
 func validateReport(kind domain.Kind, r careerdomain.Report, src map[string]any, directionIDs []string) error {
 	if len(r.Questions) > domain.MaxQuestions || len(r.Recommendations) > domain.MaxRecommendations ||
 		len(r.Findings) > domain.MaxFindings || len(r.Steps) > domain.MaxSteps {
@@ -94,8 +92,6 @@ func validateInterview(kind domain.Kind, r careerdomain.Report) error {
 	return nil
 }
 
-// attachSourceTexts сохраняет рядом с отчётом тексты источников, на которые ссылаются выводы,
-// чтобы клиент показал их, даже если состояние потом изменится.
 func attachSourceTexts(r *careerdomain.Report, src map[string]any) {
 	r.SourceTexts = map[string]string{}
 

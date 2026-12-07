@@ -1,4 +1,3 @@
-// Package openrouter — адаптер LLMClient для OpenRouter (chat/completions со строгой JSON-схемой).
 package openrouter
 
 import (
@@ -22,7 +21,6 @@ const (
 	appTitle         = "Offer"
 )
 
-// requiredFields — поля, которые модель обязана вернуть (даже пустыми).
 var requiredFields = []string{"summary", "findings", "steps", "questions", "recommendations", "message", "outcome"}
 
 type Config struct {
@@ -51,8 +49,6 @@ func (c *client) RequestSize(prompt domain.Prompt) (int, error) {
 	return len(payload), err
 }
 
-// payload: reasoning выключен, провайдер обязан поддерживать все параметры, не хранить данные
-// и укладываться в предельные цены. Нет такого провайдера — ошибка, фильтры не ослабляются.
 func (c *client) payload(prompt domain.Prompt) ([]byte, error) {
 	contextJSON, err := json.Marshal(prompt.Context)
 	if err != nil {
@@ -150,7 +146,6 @@ func (c *client) Complete(ctx context.Context, prompt domain.Prompt) (result dom
 	return result, nil
 }
 
-// decodeReport строго разбирает ответ: все обязательные поля на месте, лишних полей нет.
 func decodeReport(content string) (report careerdomain.Report, err error) {
 	var raw map[string]json.RawMessage
 	if json.Unmarshal([]byte(content), &raw) != nil {

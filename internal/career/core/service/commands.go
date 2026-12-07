@@ -9,8 +9,6 @@ import (
 	shareddomain "offer-backend/internal/shared/core/domain"
 )
 
-// command выбирает изменение под kind. Проверки, не зависящие от текущего состояния,
-// выполняются сразу, до блокировки строки в БД.
 func (s *Service) command(ctx context.Context, kind domain.CommandKind, cmd domain.Command) (ports.Mutation, error) {
 	switch kind {
 	case domain.CommandProfile:
@@ -46,8 +44,6 @@ func applyProfile(profile *domain.Profile) (ports.Mutation, error) {
 	}, nil
 }
 
-// applyResume всегда добавляет новую версию: старые версии неизменяемы, на них ссылаются отклики и отчёты.
-// Клиент присылает версию, от которой редактировал; если она уже не последняя — конфликт.
 func applyResume(resume *domain.Resume) (ports.Mutation, error) {
 	if resume == nil || strings.TrimSpace(resume.Title) == "" {
 		return nil, domain.ErrNoResumeTitle
@@ -97,7 +93,6 @@ func applyJob(job *domain.Job) (ports.Mutation, error) {
 
 	return func(st *domain.State) error {
 		j := *job
-		// Пользовательская вакансия никогда не учебная, ID выдаёт сервер.
 		j.Educational = false
 		j.ID = shareddomain.NewID()
 		st.Jobs = append(st.Jobs, j)
@@ -141,7 +136,6 @@ func (s *Service) applyApplication(ctx context.Context, application *domain.Appl
 	}, nil
 }
 
-// applyStep переключает отметку шага: повторная команда снимает её.
 func applyStep(step string) (ports.Mutation, error) {
 	if step == "" {
 		return nil, domain.ErrNoStep
@@ -162,7 +156,6 @@ func applyStep(step string) (ports.Mutation, error) {
 	}, nil
 }
 
-// applyLegacy — однократный перенос данных, сохранённых приложением локально до появления сервера.
 func applyLegacy(legacy *domain.State) ports.Mutation {
 	return func(st *domain.State) error {
 		if st.LegacyImported || legacy == nil {

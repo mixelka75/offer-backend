@@ -12,23 +12,19 @@ import (
 	shareddomain "offer-backend/internal/shared/core/domain"
 )
 
-// Одновременно обрабатывается не больше двух документов: LibreOffice тяжёлый.
 const maxConcurrentImports = 2
 
 type Service struct {
 	extractor ports.TextExtractor
-	// iam даёт общий ограничитель частоты.
-	iam    iamports.Service
-	limits domain.Limits
-	slots  chan struct{}
+	iam       iamports.Service
+	limits    domain.Limits
+	slots     chan struct{}
 }
 
 func New(extractor ports.TextExtractor, iam iamports.Service, limits domain.Limits) ports.Service {
 	return &Service{extractor: extractor, iam: iam, limits: limits, slots: make(chan struct{}, maxConcurrentImports)}
 }
 
-// Import извлекает текст и раскладывает его по разделам черновика. Ничего не сохраняет:
-// черновик сохраняется обычной командой resume после проверки пользователем.
 func (s *Service) Import(ctx context.Context, req domain.ImportReq) (result domain.ImportResult, err error) {
 	principal, err := shareddomain.RequirePrincipal(ctx)
 	if err != nil {

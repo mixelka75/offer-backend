@@ -23,8 +23,6 @@ func str() jsonSchema { return jsonSchema{"type": "string"} }
 
 func enum(values ...string) jsonSchema { return jsonSchema{"type": "string", "enum": values} }
 
-// responseSchema — строгая JSON-схема ответа. Ограничения закодированы в контракте провайдера,
-// а не только в тексте промпта: источники — только ключи src, у discovery — только ID направлений.
 func responseSchema(src map[string]any, directionIDs []string) jsonSchema {
 	finding := object(jsonSchema{
 		"title":   jsonSchema{"type": "string", "minLength": 1},
@@ -65,8 +63,6 @@ func responseSchema(src map[string]any, directionIDs []string) jsonSchema {
 	return object(props)
 }
 
-// applyDiscoverySchema: модель может сначала задать вопросы, но список направлений — это 3–5 вариантов
-// из каталога. После уточнений вопросы запрещены, а список обязателен.
 func applyDiscoverySchema(props, recommendation jsonSchema, src map[string]any, directionIDs []string) {
 	props["outcome"] = enum(domain.OutcomeNone)
 

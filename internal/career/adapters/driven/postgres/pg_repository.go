@@ -33,7 +33,6 @@ func (r stateRow) decode() (state domain.State, err error) {
 		return state, fmt.Errorf("stateRow.decode: %w", err)
 	}
 
-	// Revision в JSON может отставать: источник истины — колонка revision.
 	state.Revision = r.Revision
 	state.Normalize()
 
@@ -104,9 +103,6 @@ func (p *pgRepo) UpdateState(
 	return state, nil
 }
 
-// SaveStateTx сохраняет состояние с revision+1 при условии, что в БД всё ещё state.Revision,
-// и увеличивает state.Revision. Экспортирован для coach: он сохраняет результат ИИ
-// в одной транзакции со своим журналом запросов.
 func SaveStateTx(ctx context.Context, tx *sqlx.Tx, userID string, state *domain.State) error {
 	current := state.Revision
 	state.Revision++

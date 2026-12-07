@@ -1,5 +1,3 @@
-// Package trudvsem — клиент открытого API вакансий портала «Работа России» (opendata.trudvsem.ru).
-// Ключ не нужен. Пакет ничего не знает о домене приложения: он только ходит в API и разбирает ответ.
 package trudvsem
 
 import (
@@ -17,17 +15,14 @@ import (
 
 const (
 	DefaultBaseURL = "https://opendata.trudvsem.ru/api/v1"
-	// MaxPerPage — больше API не отдаёт: limit=101 молча режется до 100.
-	MaxPerPage = 100
+	MaxPerPage     = 100
 
 	defaultTimeout   = 30 * time.Second
 	defaultUserAgent = "offer-backend"
-	// Ответ страницы на 100 вакансий занимает ~300 КБ; лимит защищает от неожиданно огромного тела.
 	maxResponseBytes = 16 << 20
 	modifiedLayout   = "2006-01-02T15:04:05Z"
 )
 
-// ErrAPI — API ответил ошибкой: HTTP-статус не 2xx или status внутри тела не "200".
 var ErrAPI = errors.New("trudvsem: api error")
 
 type Config struct {
@@ -63,7 +58,6 @@ func New(cfg Config) *Client {
 		SetRetryCount(cfg.RetryCount).
 		SetRetryWaitTime(time.Second).
 		SetRetryMaxWaitTime(10 * time.Second).
-		// Условие заменяет встроенную проверку resty, поэтому сетевые ошибки перечислены явно.
 		AddRetryCondition(func(r *resty.Response, err error) bool {
 			if err != nil {
 				return true
@@ -76,7 +70,6 @@ func New(cfg Config) *Client {
 	return &Client{http: client}
 }
 
-// SearchParams — параметры поиска. Page — номер страницы с нуля (в API это offset).
 type SearchParams struct {
 	Text         string
 	RegionCode   string
@@ -90,7 +83,6 @@ type SearchResult struct {
 	Vacancies []Vacancy
 }
 
-// Search ищет вакансии по всей стране или в одном регионе (RegionCode — 13-значный код КЛАДР).
 func (c *Client) Search(ctx context.Context, p SearchParams) (result SearchResult, err error) {
 	if p.PerPage <= 0 || p.PerPage > MaxPerPage {
 		p.PerPage = MaxPerPage
@@ -130,7 +122,6 @@ func (c *Client) Search(ctx context.Context, p SearchParams) (result SearchResul
 		return result, fmt.Errorf("trudvsem.Search(text: %s, page: %d).Decode: %w", p.Text, p.Page, err)
 	}
 
-	// API отвечает HTTP 200 даже на ошибку, а настоящий статус кладёт в тело.
 	if body.Status != http.StatusOK {
 		return result, fmt.Errorf("trudvsem.Search(text: %s, page: %d): status %d %q: %w",
 			p.Text, p.Page, body.Status, body.Meta.Error, ErrAPI)

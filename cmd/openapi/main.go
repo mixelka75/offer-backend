@@ -1,5 +1,3 @@
-// Генерирует публичный контракт: go run ./cmd/openapi > openapi.json
-// Схемы строятся отражением по доменным типам, поэтому контракт не расходится с кодом.
 package main
 
 import (
@@ -18,7 +16,6 @@ import (
 
 type object = map[string]any
 
-// schemaNames сохраняет имена схем контракта, которые старше нынешних Go-типов.
 var schemaNames = map[string]string{
 	"GenerateReq": "AIInput", "SampleResume": "Resume", "Page": "VacancyPage", "Region": "VacancyRegion",
 }
@@ -81,7 +78,6 @@ func (g *generator) schema(t reflect.Type) any {
 	}
 }
 
-// structSchema регистрирует схему в components и возвращает ссылку. Поля без omitempty обязательны.
 func (g *generator) structSchema(t reflect.Type) any {
 	name := t.Name()
 	if alias, ok := schemaNames[name]; ok {

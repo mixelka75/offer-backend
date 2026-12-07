@@ -60,7 +60,6 @@ func run(logger *slog.Logger) (err error) {
 	return initx.NewServer(cfg, db, logger).Run()
 }
 
-// healthcheck — для HEALTHCHECK в Dockerfile: в образе нет curl.
 func healthcheck() int {
 	ctx, cancel := context.WithTimeout(context.Background(), healthcheckTimeout)
 	defer cancel()

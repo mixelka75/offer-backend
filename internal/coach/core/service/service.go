@@ -17,8 +17,6 @@ import (
 )
 
 const (
-	// generateTimeout — запрос переживает обрыв соединения клиента: при переподключении
-	// с тем же Idempotency-Key клиент получит сохранённый результат.
 	generateTimeout = 90 * time.Second
 	finishTimeout   = 10 * time.Second
 )
@@ -41,7 +39,6 @@ func New(
 	return &Service{pgRepo: pgRepo, llm: llm, career: career, catalog: catalog, budget: budget}
 }
 
-// call — подготовленный запрос к модели: собирается внутри транзакции резервирования.
 type call struct {
 	prompt       domain.Prompt
 	src          map[string]any
@@ -49,8 +46,6 @@ type call struct {
 	reserve      float64
 }
 
-// Generate: резерв бюджета → вызов модели вне транзакции → проверка → сохранение состояния
-// и результата. Неудачный оплачиваемый запрос не повторяется автоматически, резерв остаётся.
 func (s *Service) Generate(ctx context.Context, req domain.GenerateReq) (result domain.GenerateResult, err error) {
 	principal, err := shareddomain.RequirePrincipal(ctx)
 	if err != nil {
@@ -115,7 +110,6 @@ func (s *Service) Generate(ctx context.Context, req domain.GenerateReq) (result 
 	return domain.GenerateResult{State: state, Result: report}, nil
 }
 
-// plan строит промпт и проверяет бюджет. Вызывается под блокировкой резервирования.
 func (s *Service) plan(
 	ctx context.Context,
 	state careerdomain.State,
@@ -166,8 +160,6 @@ func (s *Service) plan(
 	return prepared, nil
 }
 
-// complete вызывает модель, проверяет ответ и применяет его к state. Возвращает стоимость,
-// которую нужно записать в журнал: фактическую, если провайдер её сообщил, иначе весь резерв.
 func (s *Service) complete(
 	ctx context.Context,
 	state *careerdomain.State,
@@ -200,7 +192,6 @@ func (s *Service) complete(
 	return report, cost, nil
 }
 
-// replay отвечает на повтор запроса с тем же Idempotency-Key без вызова модели.
 func (s *Service) replay(
 	ctx context.Context,
 	existing domain.StoredRequest,

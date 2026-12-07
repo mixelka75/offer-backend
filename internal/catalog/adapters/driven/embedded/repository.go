@@ -1,5 +1,3 @@
-// Package embedded отдаёт каталог из catalog.json, встроенного в бинарник.
-// Тот же файл копируется в Android-приложение скриптом scripts/sync-catalog.sh.
 package embedded
 
 import (
@@ -19,7 +17,6 @@ type repository struct {
 	catalog domain.Catalog
 }
 
-// NewRepository разбирает JSON один раз при старте. Битый каталог — ошибка запуска, а не запроса.
 func NewRepository() (ports.Repository, error) {
 	var catalog domain.Catalog
 	if err := json.Unmarshal(catalogJSON, &catalog); err != nil {
@@ -29,7 +26,6 @@ func NewRepository() (ports.Repository, error) {
 	return &repository{catalog: catalog}, nil
 }
 
-// GetCatalog возвращает копию: вызывающий код не должен портить общий каталог.
 func (r *repository) GetCatalog(_ context.Context) (domain.Catalog, error) {
 	result := domain.Catalog{
 		Directions: append([]domain.Direction(nil), r.catalog.Directions...),

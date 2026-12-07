@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 )
 
-// Лимиты держат вакансию заметно меньше career.MaxJobBytes, чтобы её можно было сохранить себе целиком.
 const (
 	maxTitleRunes       = 200
 	maxCompanyRunes     = 300
@@ -26,8 +25,6 @@ var (
 	listSplitPattern = regexp.MustCompile(`[;\n]+`)
 )
 
-// Normalize чистит текст от HTML, лишних пробелов и дублей, режет по лимитам и собирает
-// человекочитаемые зарплату и опыт.
 func (v *Vacancy) Normalize() {
 	v.Title = CleanText(v.Title, maxTitleRunes)
 	v.Company = CleanText(v.Company, maxCompanyRunes)
@@ -51,12 +48,10 @@ func (v *Vacancy) Normalize() {
 	}
 }
 
-// Valid — минимум, без которого вакансию нельзя показать.
 func (v *Vacancy) Valid() bool {
 	return v.ExternalID != "" && v.Title != "" && v.Description != ""
 }
 
-// CleanText убирает теги и HTML-сущности, схлопывает пробелы и обрезает до maxRunes.
 func CleanText(s string, maxRunes int) string {
 	s = tagPattern.ReplaceAllStringFunc(s, func(tag string) string {
 		if tag[1] == '/' || strings.HasPrefix(strings.ToLower(tag), "<br") {
@@ -79,7 +74,6 @@ func CleanText(s string, maxRunes int) string {
 	return truncate(s, maxRunes)
 }
 
-// SplitList режет текст требований на пункты по «;» и переводам строк.
 func SplitList(s string) []string {
 	return listSplitPattern.Split(s, -1)
 }
@@ -117,7 +111,6 @@ func truncate(s string, maxRunes int) string {
 	return strings.TrimSpace(string(runes[:maxRunes-1])) + "…"
 }
 
-// ExperienceText: 0 → «Без опыта», 1 → «От 1 года», 3 → «От 3 лет».
 func ExperienceText(years int) string {
 	if years <= 0 {
 		return "Без опыта"
@@ -130,7 +123,6 @@ func ExperienceText(years int) string {
 	return fmt.Sprintf("От %d лет", years)
 }
 
-// SalaryText собирает вилку в рублях. Нули означают, что граница не указана.
 func SalaryText(minSalary, maxSalary int) string {
 	switch {
 	case minSalary == 0 && maxSalary == 0:
@@ -144,7 +136,6 @@ func SalaryText(minSalary, maxSalary int) string {
 	}
 }
 
-// money: 35000 → «35 000» с неразрывным пробелом между разрядами.
 func money(n int) string {
 	digits := strconv.Itoa(n)
 

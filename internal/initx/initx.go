@@ -40,7 +40,6 @@ const (
 	vacanciesRetryCount  = 2
 )
 
-// MapHandlers собирает граф зависимостей: driven-адаптеры → сервисы → driving-адаптеры.
 func (s *Server) MapHandlers() (w workers, err error) {
 	catalogRepo, err := catalogEmbedded.NewRepository()
 	if err != nil {
@@ -111,10 +110,8 @@ func (s *Server) MapHandlers() (w workers, err error) {
 	return w, nil
 }
 
-// workers — фоновые задачи, которые живут, пока жив сервер.
 type workers struct {
-	coach coachPorts.Service
-	// vacancies nil — синхронизация выключена (VACANCIES_SYNC_ENABLED=false и в тестах).
+	coach             coachPorts.Service
 	vacancies         vacanciesPorts.Service
 	vacanciesInterval time.Duration
 }
@@ -127,7 +124,6 @@ func (w workers) start(ctx context.Context, logger *slog.Logger) {
 	}
 }
 
-// runStaleRecovery помечает оборванные ИИ-запросы неудачными: сразу при старте, затем раз в минуту.
 func runStaleRecovery(ctx context.Context, svc coachPorts.Service, logger *slog.Logger) {
 	ticker := time.NewTicker(staleRecoverInterval)
 	defer ticker.Stop()
@@ -145,8 +141,6 @@ func runStaleRecovery(ctx context.Context, svc coachPorts.Service, logger *slog.
 	}
 }
 
-// runVacancySync синхронизирует вакансии раз в interval. После рестарта отсчёт идёт от прошлой
-// синхронизации в БД, поэтому частые перезапуски не долбят источник.
 func runVacancySync(ctx context.Context, svc vacanciesPorts.Service, interval time.Duration, logger *slog.Logger) {
 	wait, err := svc.UntilNextSync(ctx)
 	if err != nil && ctx.Err() == nil {

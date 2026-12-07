@@ -12,9 +12,7 @@ import (
 )
 
 const (
-	rateWindow = 15 * time.Minute
-	// Одновременных проверок пароля не больше этого числа: bcrypt нагружает CPU, а старый
-	// Argon2id (до перехеширования) занимает 64 MiB на проверку.
+	rateWindow          = 15 * time.Minute
 	maxConcurrentHashes = 4
 	minTokenLen         = 32
 
@@ -85,7 +83,6 @@ func (s *Service) SignIn(ctx context.Context, req domain.Credentials) (result do
 
 	creds, err := s.pgRepo.GetCredentialsByLogin(ctx, req.Login)
 	if errors.Is(err, shareddomain.ErrNotFound) {
-		// Тратим то же время, что и на проверку пароля, чтобы не раскрывать существование логина.
 		burnPasswordCheck(req.Password)
 
 		return result, domain.ErrWrongPassword
@@ -107,9 +104,6 @@ func (s *Service) SignIn(ctx context.Context, req domain.Credentials) (result do
 	return s.startSession(ctx, creds.UserID, req.Login)
 }
 
-// rehash переводит пароль на актуальный bcrypt. Это возможно только при входе, пока пароль
-// известен в открытом виде. Ошибка не мешает входу: старый хеш остаётся рабочим, и попытка
-// повторится при следующем входе.
 func (s *Service) rehash(ctx context.Context, userID, password string) {
 	passwordHash, err := hashPassword(password)
 	if err != nil {
@@ -119,8 +113,6 @@ func (s *Service) rehash(ctx context.Context, userID, password string) {
 	_ = s.pgRepo.UpdatePasswordHash(ctx, userID, passwordHash)
 }
 
-// prepareAuth проверяет лимиты по IP и логину и занимает слот для проверки пароля.
-// Вызывающий обязан вызвать release.
 func (s *Service) prepareAuth(
 	ctx context.Context,
 	req domain.Credentials,
@@ -206,7 +198,6 @@ func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
 }
 
 func (s *Service) Allow(ctx context.Context, bucket string, limit int) (bool, error) {
-	// В БД ключ хранится хешем, чтобы в таблице не лежали IP и логины.
 	hits, err := s.pgRepo.HitRateLimit(ctx, shareddomain.Hash(bucket), rateWindow)
 	if err != nil {
 		return false, fmt.Errorf("iamService.Allow.HitRateLimit(limit: %d): %w", limit, err)

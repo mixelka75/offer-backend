@@ -33,15 +33,12 @@ var (
 	ErrBusy           = shareddomain.NewError(shareddomain.ErrTooManyRequests, "Сервис занят, повторите позже")
 )
 
-// Credentials — тело запросов регистрации и входа.
 type Credentials struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`
-	// ClientIP заполняет HTTP-адаптер, клиент его не передаёт.
 	ClientIP string `json:"-"`
 }
 
-// Normalize приводит логин к нижнему регистру и проверяет формат логина и пароля.
 func (c Credentials) Normalize() (Credentials, error) {
 	c.Login = strings.ToLower(strings.TrimSpace(c.Login))
 	runes := utf8.RuneCountInString(c.Password)
@@ -54,14 +51,12 @@ func (c Credentials) Normalize() (Credentials, error) {
 	return c, nil
 }
 
-// AuthResult — ответ после успешной регистрации или входа.
 type AuthResult struct {
 	Token  string `json:"token"`
 	UserID string `json:"userId"`
 	Login  string `json:"login"`
 }
 
-// UserCredentials — то, что репозиторий отдаёт для проверки пароля.
 type UserCredentials struct {
 	UserID       string `db:"id"`
 	PasswordHash string `db:"password"`

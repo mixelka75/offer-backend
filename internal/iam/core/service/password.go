@@ -13,11 +13,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// bcryptCost — 2^11 раундов: ~90 мс на Apple M, ~200 мс на слабом VPS. Стоимость хранится в самом
-// хеше, поэтому её можно поднять: старые хеши перезапишутся при следующем входе.
 const bcryptCost = 11
 
-// hashPassword возвращает bcrypt-хеш вида "$2a$11$...".
 func hashPassword(password string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword(prehash(password), bcryptCost)
 	if err != nil {
@@ -27,8 +24,6 @@ func hashPassword(password string) (string, error) {
 	return string(hash), nil
 }
 
-// verifyPassword проверяет пароль. needsRehash — пароль верный, но хеш устарел (старый Argon2id
-// или bcrypt с другой стоимостью) и его стоит перезаписать.
 func verifyPassword(stored, password string) (ok, needsRehash bool) {
 	if !isBcrypt(stored) {
 		ok = verifyLegacyArgon2(stored, password)
@@ -45,8 +40,6 @@ func verifyPassword(stored, password string) (ok, needsRehash bool) {
 	return true, err != nil || cost != bcryptCost
 }
 
-// prehash сжимает пароль до 44 байт: bcrypt учитывает только первые 72 байта, а пароль может
-// занимать до MaxPasswordBytes (кириллица — 2 байта на символ). Base64 убирает нулевые байты.
 func prehash(password string) []byte {
 	sum := sha256.Sum256([]byte(password))
 
@@ -66,14 +59,10 @@ var dummy = sync.OnceValue(func() []byte {
 	return hash
 })
 
-// burnPasswordCheck тратит столько же времени, сколько проверка настоящего пароля:
-// по времени ответа нельзя понять, существует ли логин.
 func burnPasswordCheck(password string) {
 	_ = bcrypt.CompareHashAndPassword(dummy(), prehash(password))
 }
 
-// Старый формат "salt.key" (base64) — Argon2id 64 MiB, 3 прохода, 2 потока. Только проверка:
-// новые хеши всегда bcrypt, а старые перезаписываются при успешном входе.
 const (
 	legacyArgonTime    = 3
 	legacyArgonMemory  = 64 * 1024

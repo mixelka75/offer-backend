@@ -53,7 +53,6 @@ on conflict (id) do update
 
 	querySelectLastSyncedAt = `select max(synced_at) from vacancies`
 
-	// Пустой параметр фильтра означает «не фильтровать»; $3 — шаблон ILIKE с экранированными % и _.
 	listCondition = `where ($1 = '' or direction = $1)
   and ($2 = '' or region_code = $2)
   and ($3 = '' or title ilike $3 escape '\')
@@ -73,8 +72,6 @@ from vacancies
 from vacancies
 where id = $1`
 
-	// Внутри одного кода источник иногда пишет разные названия (Краснодарский край и «Сириус»),
-	// поэтому берётся самое частое.
 	querySelectRegions = `select region_code
      , mode() within group (order by region_name) as region_name
      , count(*)         as count

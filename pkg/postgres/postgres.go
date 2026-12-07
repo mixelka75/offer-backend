@@ -1,4 +1,3 @@
-// Package postgres открывает пул sqlx поверх драйвера pgx и применяет встроенные миграции.
 package postgres
 
 import (
@@ -17,7 +16,6 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-// Ключ advisory-блокировки, чтобы несколько экземпляров API не применяли миграции одновременно.
 const migrationLockKey = 762831
 
 type Config struct {
@@ -45,14 +43,12 @@ func Open(ctx context.Context, cfg Config) (db *sqlx.DB, err error) {
 	return db, nil
 }
 
-// Rollback откатывает транзакцию в defer и логирует ошибку, если транзакция ещё не завершена.
 func Rollback(tx *sqlx.Tx) {
 	if err := tx.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
 		slog.Error("postgres.Rollback", slog.Any("error", err))
 	}
 }
 
-// Migrate применяет *.sql из files по имени. Изменённая после применения миграция — ошибка.
 func Migrate(ctx context.Context, db *sqlx.DB, files fs.FS) (err error) {
 	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
