@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -24,6 +25,7 @@ type Config struct {
 
 type ServerConfig struct {
 	Host            string        `env:"LISTEN_ADDR" envDefault:"127.0.0.1:8080" validate:"required"`
+	LogLevel        slog.Level    `env:"LOG_LEVEL" envDefault:"info"`
 	TrustedProxies  []string      `env:"TRUSTED_PROXY_CIDRS" envSeparator:","`
 	BodyLimitBytes  int           `env:"HTTP_BODY_LIMIT_BYTES" envDefault:"5308416" validate:"gte=1"`
 	ReadTimeout     time.Duration `env:"HTTP_READ_TIMEOUT" envDefault:"30s" validate:"gt=0"`

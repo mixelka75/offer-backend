@@ -13,6 +13,7 @@ import (
 	"offer-backend/internal/iam/core/domain"
 	"offer-backend/internal/iam/core/ports"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 	"offer-backend/pkg/postgres"
 )
 
@@ -26,8 +27,11 @@ func NewPGRepository(db *sqlx.DB) ports.PGRepository {
 	return &pgRepo{db: db}
 }
 
-func (p *pgRepo) CreateUser(ctx context.Context, cmd domain.CreateUserCmd) error {
-	_, err := p.db.ExecContext(ctx, queryInsertUser, cmd.UserID, cmd.Login, cmd.PasswordHash)
+func (p *pgRepo) CreateUser(ctx context.Context, cmd domain.CreateUserCmd) (err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.CreateUser")
+	defer op.End(&err)
+
+	_, err = p.db.ExecContext(ctx, queryInsertUser, cmd.UserID, cmd.Login, cmd.PasswordHash)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
@@ -44,6 +48,9 @@ func (p *pgRepo) GetCredentialsByLogin(
 	ctx context.Context,
 	login string,
 ) (result domain.UserCredentials, err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.GetCredentialsByLogin")
+	defer op.End(&err)
+
 	err = p.db.GetContext(ctx, &result, querySelectCredentialsByLogin, login)
 	if errors.Is(err, sql.ErrNoRows) {
 		return result, fmt.Errorf("pgRepo.GetCredentialsByLogin(login: %s): %w", login, shareddomain.ErrNotFound)
@@ -56,7 +63,10 @@ func (p *pgRepo) GetCredentialsByLogin(
 	return result, nil
 }
 
-func (p *pgRepo) UpdatePasswordHash(ctx context.Context, userID, passwordHash string) error {
+func (p *pgRepo) UpdatePasswordHash(ctx context.Context, userID, passwordHash string) (err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.UpdatePasswordHash")
+	defer op.End(&err)
+
 	if _, err := p.db.ExecContext(ctx, queryUpdatePasswordHash, userID, passwordHash); err != nil {
 		return fmt.Errorf("pgRepo.UpdatePasswordHash(userID: %s): %w", userID, err)
 	}
@@ -64,7 +74,10 @@ func (p *pgRepo) UpdatePasswordHash(ctx context.Context, userID, passwordHash st
 	return nil
 }
 
-func (p *pgRepo) CreateSession(ctx context.Context, cmd domain.CreateSessionCmd, ttl time.Duration) error {
+func (p *pgRepo) CreateSession(ctx context.Context, cmd domain.CreateSessionCmd, ttl time.Duration) (err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.CreateSession")
+	defer op.End(&err)
+
 	if _, err := p.db.ExecContext(ctx, queryInsertSession, cmd.TokenHash, cmd.UserID, ttl.Seconds()); err != nil {
 		return fmt.Errorf("pgRepo.CreateSession(userID: %s): %w", cmd.UserID, err)
 	}
@@ -73,6 +86,9 @@ func (p *pgRepo) CreateSession(ctx context.Context, cmd domain.CreateSessionCmd,
 }
 
 func (p *pgRepo) GetSessionUserID(ctx context.Context, tokenHash string) (userID string, err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.GetSessionUserID")
+	defer op.End(&err)
+
 	err = p.db.GetContext(ctx, &userID, querySelectSessionUserID, tokenHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", fmt.Errorf("pgRepo.GetSessionUserID: %w", shareddomain.ErrNotFound)
@@ -85,7 +101,10 @@ func (p *pgRepo) GetSessionUserID(ctx context.Context, tokenHash string) (userID
 	return userID, nil
 }
 
-func (p *pgRepo) DeleteSession(ctx context.Context, tokenHash string) error {
+func (p *pgRepo) DeleteSession(ctx context.Context, tokenHash string) (err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.DeleteSession")
+	defer op.End(&err)
+
 	if _, err := p.db.ExecContext(ctx, queryDeleteSession, tokenHash); err != nil {
 		return fmt.Errorf("pgRepo.DeleteSession: %w", err)
 	}
@@ -94,6 +113,9 @@ func (p *pgRepo) DeleteSession(ctx context.Context, tokenHash string) error {
 }
 
 func (p *pgRepo) DeleteUser(ctx context.Context, userID string) (err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.DeleteUser")
+	defer op.End(&err)
+
 	tx, err := p.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("pgRepo.DeleteUser.Begin(userID: %s): %w", userID, err)
@@ -116,6 +138,9 @@ func (p *pgRepo) DeleteUser(ctx context.Context, userID string) (err error) {
 }
 
 func (p *pgRepo) HitRateLimit(ctx context.Context, bucket string, window time.Duration) (hits int, err error) {
+	ctx, op := logging.Start(ctx, "iamRepo.HitRateLimit")
+	defer op.End(&err)
+
 	if err = p.db.GetContext(ctx, &hits, queryHitRateLimit, bucket, window.Seconds()); err != nil {
 		return 0, fmt.Errorf("pgRepo.HitRateLimit: %w", err)
 	}

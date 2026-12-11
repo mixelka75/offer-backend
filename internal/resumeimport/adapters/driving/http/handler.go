@@ -11,6 +11,7 @@ import (
 	"offer-backend/internal/resumeimport/core/ports"
 	"offer-backend/internal/shared/adapters/driving/httpx"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 )
 
 const bytesPerMiB = 1024 * 1024
@@ -25,6 +26,9 @@ func NewHandler(svc ports.Service, maxFileBytes int64) *Handler {
 }
 
 func (h *Handler) Import(c fiber.Ctx) (err error) {
+	ctx, op := logging.Start(c.Context(), "resumeimportHandler.Import")
+	defer op.End(&err)
+
 	header, err := c.FormFile("file")
 	if err != nil {
 		return domain.ErrNoFile
@@ -48,7 +52,7 @@ func (h *Handler) Import(c fiber.Ctx) (err error) {
 		return fmt.Errorf("resumeImportHandler.Import.ReadAll: %w", err)
 	}
 
-	result, err := h.svc.Import(c.Context(), domain.ImportReq{FileName: header.Filename, Content: content})
+	result, err := h.svc.Import(ctx, domain.ImportReq{FileName: header.Filename, Content: content})
 	if err != nil {
 		return err
 	}

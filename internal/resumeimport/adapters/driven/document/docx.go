@@ -12,6 +12,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"offer-backend/internal/shared/logging"
 )
 
 const (
@@ -21,6 +23,9 @@ const (
 )
 
 func (e *extractor) extractDOCX(ctx context.Context, content []byte) (text string, err error) {
+	ctx, op := logging.Start(ctx, "documentExtractor.extractDOCX")
+	defer op.End(&err)
+
 	document, pages, err := e.readDOCX(content)
 	if err != nil {
 		return "", err
@@ -163,6 +168,9 @@ func isPageBreak(br xml.StartElement) bool {
 }
 
 func (e *extractor) checkRenderedPages(ctx context.Context, content []byte) (err error) {
+	ctx, op := logging.Start(ctx, "documentExtractor.checkRenderedPages")
+	defer op.End(&err)
+
 	dir, err := os.MkdirTemp("", "offer-docx-")
 	if err != nil {
 		return err
@@ -178,6 +186,8 @@ func (e *extractor) checkRenderedPages(ctx context.Context, content []byte) (err
 		"-env:UserInstallation=file://"+dir+"/profile",
 		"--headless", "--convert-to", "pdf", "--outdir", dir, path)
 	if err = convert.Run(); err != nil {
+		logging.Logger(ctx).DebugContext(ctx, "LibreOffice conversion failed", logging.Error(err))
+
 		return invalid("Не удалось проверить страницы DOCX. Попробуйте сохранить резюме в PDF или TXT.")
 	}
 

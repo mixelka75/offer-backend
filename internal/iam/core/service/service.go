@@ -9,6 +9,7 @@ import (
 	"offer-backend/internal/iam/core/domain"
 	"offer-backend/internal/iam/core/ports"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 )
 
 const (
@@ -36,6 +37,9 @@ func New(pgRepo ports.PGRepository, sessionTTL time.Duration) ports.Service {
 }
 
 func (s *Service) SignUp(ctx context.Context, req domain.Credentials) (result domain.AuthResult, err error) {
+	ctx, op := logging.Start(ctx, "iamService.SignUp")
+	defer op.End(&err)
+
 	release, req, err := s.prepareAuth(ctx, req)
 	if err != nil {
 		return result, err
@@ -75,6 +79,9 @@ func (s *Service) SignUp(ctx context.Context, req domain.Credentials) (result do
 }
 
 func (s *Service) SignIn(ctx context.Context, req domain.Credentials) (result domain.AuthResult, err error) {
+	ctx, op := logging.Start(ctx, "iamService.SignIn")
+	defer op.End(&err)
+
 	release, req, err := s.prepareAuth(ctx, req)
 	if err != nil {
 		return result, err
@@ -98,25 +105,33 @@ func (s *Service) SignIn(ctx context.Context, req domain.Credentials) (result do
 	}
 
 	if needsRehash {
-		s.rehash(ctx, creds.UserID, req.Password)
+		if rehashErr := s.rehash(ctx, creds.UserID, req.Password); rehashErr != nil {
+			logging.Logger(ctx).WarnContext(ctx, "iamService.rehash failed", logging.Error(rehashErr))
+		}
 	}
 
 	return s.startSession(ctx, creds.UserID, req.Login)
 }
 
-func (s *Service) rehash(ctx context.Context, userID, password string) {
+func (s *Service) rehash(ctx context.Context, userID, password string) (err error) {
+	ctx, op := logging.Start(ctx, "iamService.rehash")
+	defer op.End(&err)
+
 	passwordHash, err := hashPassword(password)
 	if err != nil {
-		return
+		return err
 	}
 
-	_ = s.pgRepo.UpdatePasswordHash(ctx, userID, passwordHash)
+	return s.pgRepo.UpdatePasswordHash(ctx, userID, passwordHash)
 }
 
 func (s *Service) prepareAuth(
 	ctx context.Context,
 	req domain.Credentials,
 ) (release func(), normalized domain.Credentials, err error) {
+	ctx, op := logging.Start(ctx, "iamService.prepareAuth")
+	defer op.End(&err)
+
 	allowed, err := s.Allow(ctx, "auth-ip:"+req.ClientIP, limitAuthPerIP)
 	if err != nil {
 		return nil, req, err
@@ -152,6 +167,9 @@ func (s *Service) prepareAuth(
 }
 
 func (s *Service) startSession(ctx context.Context, userID, login string) (result domain.AuthResult, err error) {
+	ctx, op := logging.Start(ctx, "iamService.startSession")
+	defer op.End(&err)
+
 	token := shareddomain.NewID()
 
 	cmd := domain.CreateSessionCmd{TokenHash: shareddomain.Hash(token), UserID: userID}
@@ -165,6 +183,9 @@ func (s *Service) startSession(ctx context.Context, userID, login string) (resul
 }
 
 func (s *Service) Authorize(ctx context.Context, token string) (principal shareddomain.Principal, err error) {
+	ctx, op := logging.Start(ctx, "iamService.Authorize")
+	defer op.End(&err)
+
 	if len(token) < minTokenLen {
 		return principal, domain.ErrUnauthorized
 	}
@@ -181,7 +202,10 @@ func (s *Service) Authorize(ctx context.Context, token string) (principal shared
 	return shareddomain.Principal{UserID: userID}, nil
 }
 
-func (s *Service) SignOut(ctx context.Context, token string) error {
+func (s *Service) SignOut(ctx context.Context, token string) (err error) {
+	ctx, op := logging.Start(ctx, "iamService.SignOut")
+	defer op.End(&err)
+
 	if err := s.pgRepo.DeleteSession(ctx, shareddomain.Hash(token)); err != nil {
 		return fmt.Errorf("iamService.SignOut.DeleteSession: %w", err)
 	}
@@ -189,7 +213,10 @@ func (s *Service) SignOut(ctx context.Context, token string) error {
 	return nil
 }
 
-func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
+func (s *Service) DeleteAccount(ctx context.Context, userID string) (err error) {
+	ctx, op := logging.Start(ctx, "iamService.DeleteAccount")
+	defer op.End(&err)
+
 	if err := s.pgRepo.DeleteUser(ctx, userID); err != nil {
 		return fmt.Errorf("iamService.DeleteAccount.DeleteUser(userID: %s): %w", userID, err)
 	}
@@ -197,7 +224,10 @@ func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
 	return nil
 }
 
-func (s *Service) Allow(ctx context.Context, bucket string, limit int) (bool, error) {
+func (s *Service) Allow(ctx context.Context, bucket string, limit int) (allowed bool, err error) {
+	ctx, op := logging.Start(ctx, "iamService.Allow")
+	defer op.End(&err)
+
 	hits, err := s.pgRepo.HitRateLimit(ctx, shareddomain.Hash(bucket), rateWindow)
 	if err != nil {
 		return false, fmt.Errorf("iamService.Allow.HitRateLimit(limit: %d): %w", limit, err)

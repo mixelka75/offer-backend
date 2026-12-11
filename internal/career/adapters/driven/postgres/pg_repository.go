@@ -12,6 +12,7 @@ import (
 	"offer-backend/internal/career/core/domain"
 	"offer-backend/internal/career/core/ports"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 	"offer-backend/pkg/postgres"
 )
 
@@ -40,6 +41,9 @@ func (r stateRow) decode() (state domain.State, err error) {
 }
 
 func (p *pgRepo) GetState(ctx context.Context, userID string) (state domain.State, err error) {
+	ctx, op := logging.Start(ctx, "careerRepo.GetState")
+	defer op.End(&err)
+
 	var row stateRow
 
 	err = p.db.GetContext(ctx, &row, querySelectState, userID)
@@ -60,6 +64,9 @@ func (p *pgRepo) UpdateState(
 	revision int,
 	mutate ports.Mutation,
 ) (state domain.State, err error) {
+	ctx, op := logging.Start(ctx, "careerRepo.UpdateState")
+	defer op.End(&err)
+
 	tx, err := p.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return state, fmt.Errorf("pgRepo.UpdateState.Begin(userID: %s): %w", userID, err)
@@ -103,7 +110,10 @@ func (p *pgRepo) UpdateState(
 	return state, nil
 }
 
-func SaveStateTx(ctx context.Context, tx *sqlx.Tx, userID string, state *domain.State) error {
+func SaveStateTx(ctx context.Context, tx *sqlx.Tx, userID string, state *domain.State) (err error) {
+	ctx, op := logging.Start(ctx, "careerRepo.SaveStateTx")
+	defer op.End(&err)
+
 	current := state.Revision
 	state.Revision++
 

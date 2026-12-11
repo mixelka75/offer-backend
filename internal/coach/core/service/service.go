@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	careerdomain "offer-backend/internal/career/core/domain"
@@ -14,6 +13,7 @@ import (
 	"offer-backend/internal/coach/core/domain"
 	"offer-backend/internal/coach/core/ports"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 )
 
 const (
@@ -47,6 +47,9 @@ type call struct {
 }
 
 func (s *Service) Generate(ctx context.Context, req domain.GenerateReq) (result domain.GenerateResult, err error) {
+	ctx, op := logging.Start(ctx, "coachService.Generate")
+	defer op.End(&err)
+
 	principal, err := shareddomain.RequirePrincipal(ctx)
 	if err != nil {
 		return result, err
@@ -92,7 +95,7 @@ func (s *Service) Generate(ctx context.Context, req domain.GenerateReq) (result 
 
 	if err != nil {
 		if failErr := s.pgRepo.Fail(finishCtx, cmd.Key, cost); failErr != nil {
-			slog.ErrorContext(ctx, "coachService.Generate.Fail", slog.Any("error", failErr))
+			logging.Logger(ctx).ErrorContext(ctx, "coachService.Generate.Fail", logging.Error(failErr))
 		}
 
 		return result, err
@@ -116,6 +119,9 @@ func (s *Service) plan(
 	spend domain.Spend,
 	req domain.GenerateReq,
 ) (prepared call, err error) {
+	ctx, op := logging.Start(ctx, "coachService.plan")
+	defer op.End(&err)
+
 	if !s.llm.Configured() {
 		return prepared, domain.ErrNotConfigured
 	}
@@ -166,6 +172,9 @@ func (s *Service) complete(
 	req domain.GenerateReq,
 	prepared call,
 ) (report careerdomain.Report, cost float64, err error) {
+	ctx, op := logging.Start(ctx, "coachService.complete")
+	defer op.End(&err)
+
 	completion, err := s.llm.Complete(ctx, prepared.prompt)
 
 	cost = prepared.reserve
@@ -197,6 +206,9 @@ func (s *Service) replay(
 	existing domain.StoredRequest,
 	fingerprint string,
 ) (result domain.GenerateResult, err error) {
+	ctx, op := logging.Start(ctx, "coachService.replay")
+	defer op.End(&err)
+
 	if existing.Fingerprint != fingerprint {
 		return result, domain.ErrKeyReused
 	}
@@ -223,6 +235,9 @@ func (s *Service) replay(
 }
 
 func (s *Service) Usage(ctx context.Context) (result domain.Usage, err error) {
+	ctx, op := logging.Start(ctx, "coachService.Usage")
+	defer op.End(&err)
+
 	principal, err := shareddomain.RequirePrincipal(ctx)
 	if err != nil {
 		return result, err
@@ -244,7 +259,10 @@ func (s *Service) Usage(ctx context.Context) (result domain.Usage, err error) {
 	}, nil
 }
 
-func (s *Service) RecoverStale(ctx context.Context) error {
+func (s *Service) RecoverStale(ctx context.Context) (err error) {
+	ctx, op := logging.Start(ctx, "coachService.RecoverStale")
+	defer op.End(&err)
+
 	if _, err := s.pgRepo.MarkStaleFailed(ctx, domain.StaleAfter); err != nil {
 		return fmt.Errorf("coachService.RecoverStale.MarkStaleFailed: %w", err)
 	}

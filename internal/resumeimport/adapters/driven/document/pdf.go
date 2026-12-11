@@ -6,9 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"offer-backend/internal/shared/logging"
 )
 
 func (e *extractor) extractPDF(ctx context.Context, content []byte) (text string, err error) {
+	ctx, op := logging.Start(ctx, "documentExtractor.extractPDF")
+	defer op.End(&err)
+
 	dir, err := os.MkdirTemp("", "offer-import-")
 	if err != nil {
 		return "", err

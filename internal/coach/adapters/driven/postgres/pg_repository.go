@@ -14,6 +14,7 @@ import (
 	careerdomain "offer-backend/internal/career/core/domain"
 	"offer-backend/internal/coach/core/domain"
 	"offer-backend/internal/coach/core/ports"
+	"offer-backend/internal/shared/logging"
 	"offer-backend/pkg/postgres"
 )
 
@@ -30,6 +31,9 @@ func (p *pgRepo) Reserve(
 	cmd domain.ReserveCmd,
 	plan ports.PlanFunc,
 ) (result domain.ReserveResult, err error) {
+	ctx, op := logging.Start(ctx, "coachRepo.Reserve")
+	defer op.End(&err)
+
 	tx, err := p.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return result, fmt.Errorf("pgRepo.Reserve.Begin(userID: %s): %w", cmd.UserID, err)
@@ -78,6 +82,9 @@ func (p *pgRepo) Reserve(
 }
 
 func lockState(ctx context.Context, tx *sqlx.Tx, cmd domain.ReserveCmd) (state careerdomain.State, err error) {
+	ctx, op := logging.Start(ctx, "coachRepo.lockState")
+	defer op.End(&err)
+
 	var row struct {
 		State    []byte `db:"state"`
 		Revision int    `db:"revision"`
@@ -111,6 +118,9 @@ func lockState(ctx context.Context, tx *sqlx.Tx, cmd domain.ReserveCmd) (state c
 }
 
 func (p *pgRepo) Complete(ctx context.Context, cmd domain.CompleteCmd) (err error) {
+	ctx, op := logging.Start(ctx, "coachRepo.Complete")
+	defer op.End(&err)
+
 	result, err := json.Marshal(cmd.Result)
 	if err != nil {
 		return fmt.Errorf("pgRepo.Complete.Marshal(userID: %s): %w", cmd.UserID, err)
@@ -138,7 +148,10 @@ func (p *pgRepo) Complete(ctx context.Context, cmd domain.CompleteCmd) (err erro
 	return nil
 }
 
-func (p *pgRepo) Fail(ctx context.Context, key string, cost float64) error {
+func (p *pgRepo) Fail(ctx context.Context, key string, cost float64) (err error) {
+	ctx, op := logging.Start(ctx, "coachRepo.Fail")
+	defer op.End(&err)
+
 	if _, err := p.db.ExecContext(ctx, queryMarkFailed, key, cost); err != nil {
 		return fmt.Errorf("pgRepo.Fail(cost: %f): %w", cost, err)
 	}
@@ -147,6 +160,9 @@ func (p *pgRepo) Fail(ctx context.Context, key string, cost float64) error {
 }
 
 func (p *pgRepo) MonthlySpend(ctx context.Context, userID string) (result domain.Spend, err error) {
+	ctx, op := logging.Start(ctx, "coachRepo.MonthlySpend")
+	defer op.End(&err)
+
 	if err = p.db.GetContext(ctx, &result, querySelectMonthlySpend, userID); err != nil {
 		return result, fmt.Errorf("pgRepo.MonthlySpend(userID: %s): %w", userID, err)
 	}
@@ -154,7 +170,10 @@ func (p *pgRepo) MonthlySpend(ctx context.Context, userID string) (result domain
 	return result, nil
 }
 
-func (p *pgRepo) MarkStaleFailed(ctx context.Context, olderThan time.Duration) (int64, error) {
+func (p *pgRepo) MarkStaleFailed(ctx context.Context, olderThan time.Duration) (failed int64, err error) {
+	ctx, op := logging.Start(ctx, "coachRepo.MarkStaleFailed")
+	defer op.End(&err)
+
 	res, err := p.db.ExecContext(ctx, queryMarkStaleFailed, olderThan.Seconds())
 	if err != nil {
 		return 0, fmt.Errorf("pgRepo.MarkStaleFailed(olderThan: %s): %w", olderThan, err)

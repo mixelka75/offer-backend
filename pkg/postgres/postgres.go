@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
+
+	"offer-backend/internal/shared/logging"
 )
 
 const migrationLockKey = 762831
@@ -24,6 +26,9 @@ type Config struct {
 }
 
 func Open(ctx context.Context, cfg Config) (db *sqlx.DB, err error) {
+	ctx, op := logging.Start(ctx, "postgres.Open")
+	defer op.End(&err)
+
 	connConfig, err := pgx.ParseConfig(cfg.DSN)
 	if err != nil {
 		return nil, fmt.Errorf("postgres.Open.ParseConfig: %w", err)
@@ -45,11 +50,14 @@ func Open(ctx context.Context, cfg Config) (db *sqlx.DB, err error) {
 
 func Rollback(tx *sqlx.Tx) {
 	if err := tx.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
-		slog.Error("postgres.Rollback", slog.Any("error", err))
+		slog.Error("postgres.Rollback", logging.Error(err))
 	}
 }
 
 func Migrate(ctx context.Context, db *sqlx.DB, files fs.FS) (err error) {
+	ctx, op := logging.Start(ctx, "postgres.Migrate")
+	defer op.End(&err)
+
 	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("postgres.Migrate.Begin: %w", err)
@@ -85,6 +93,9 @@ func Migrate(ctx context.Context, db *sqlx.DB, files fs.FS) (err error) {
 }
 
 func applyMigration(ctx context.Context, tx *sqlx.Tx, files fs.FS, name string) (err error) {
+	ctx, op := logging.Start(ctx, "postgres.applyMigration")
+	defer op.End(&err)
+
 	content, err := fs.ReadFile(files, name)
 	if err != nil {
 		return fmt.Errorf("postgres.applyMigration.ReadFile(name: %s): %w", name, err)

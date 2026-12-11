@@ -18,6 +18,7 @@ services:
     environment:
       DATABASE_URL: postgres://offer:${POSTGRES_PASSWORD:-offer_local_only}@db:5432/offer?sslmode=disable
       LISTEN_ADDR: 0.0.0.0:8080
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-v4-flash-0731}
       AI_GLOBAL_MONTH_USD: ${AI_GLOBAL_MONTH_USD:-10}
