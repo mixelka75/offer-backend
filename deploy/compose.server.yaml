@@ -11,6 +11,8 @@ services:
     pull_policy: never
     restart: unless-stopped
     ports: !override ["127.0.0.1:${OFFER_API_PORT:-18081}:8080"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       # как HEALTHCHECK в Dockerfile, но первая проверка сразу после старта, чтобы `up --wait` не ждал 30 с
       test: ["CMD", "offer", "healthcheck"]
@@ -22,3 +24,6 @@ services:
     environment:
       # запросы приходят от nginx хоста через docker-proxy, то есть с адреса шлюза docker-сети
       TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-192.168.0.0/16,172.16.0.0/12,10.0.0.0/8}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,db,opendata.trudvsem.ru}
