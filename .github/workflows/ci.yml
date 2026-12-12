@@ -40,12 +40,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      # Нужны тесту рендера DOCX; в CI он не пропускается, а падает без них.
-      - name: Install document tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils libreoffice-writer fonts-dejavu-core
-
       - name: Check formatting
         run: |
           unformatted="$(gofmt -l .)"
