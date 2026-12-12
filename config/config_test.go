@@ -1,6 +1,7 @@
 package config
 
 import (
+	"log/slog"
 	"testing"
 	"time"
 )
@@ -8,6 +9,7 @@ import (
 func TestLoadDefaultsAndEnv(t *testing.T) {
 	// В каталоге config/ нет .env, поэтому работают только переменные ниже и envDefault.
 	t.Setenv("DATABASE_URL", "postgres://example/db")
+	t.Setenv("LOG_LEVEL", "debug")
 	t.Setenv("OPENROUTER_API_KEY", "test-key")
 	t.Setenv("AI_USER_DAILY_REQUESTS", "7")
 	t.Setenv("TRUSTED_PROXY_CIDRS", "10.0.0.0/8,172.16.0.0/12")
@@ -23,6 +25,10 @@ func TestLoadDefaultsAndEnv(t *testing.T) {
 
 	if len(cfg.Server.TrustedProxies) != 2 || cfg.Server.TrustedProxies[1] != "172.16.0.0/12" {
 		t.Fatalf("trusted proxies: %v", cfg.Server.TrustedProxies)
+	}
+
+	if cfg.Server.LogLevel != slog.LevelDebug {
+		t.Fatalf("log level: %v", cfg.Server.LogLevel)
 	}
 
 	const sessionTTL = 30 * 24 * time.Hour

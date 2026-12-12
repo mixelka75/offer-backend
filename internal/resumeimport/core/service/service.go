@@ -10,6 +10,7 @@ import (
 	"offer-backend/internal/resumeimport/core/domain"
 	"offer-backend/internal/resumeimport/core/ports"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 )
 
 const maxConcurrentImports = 2
@@ -26,6 +27,9 @@ func New(extractor ports.TextExtractor, iam iamports.Service, limits domain.Limi
 }
 
 func (s *Service) Import(ctx context.Context, req domain.ImportReq) (result domain.ImportResult, err error) {
+	ctx, op := logging.Start(ctx, "resumeimportService.Import")
+	defer op.End(&err)
+
 	principal, err := shareddomain.RequirePrincipal(ctx)
 	if err != nil {
 		return result, err

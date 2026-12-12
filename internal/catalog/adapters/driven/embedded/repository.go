@@ -8,6 +8,7 @@ import (
 
 	"offer-backend/internal/catalog/core/domain"
 	"offer-backend/internal/catalog/core/ports"
+	"offer-backend/internal/shared/logging"
 )
 
 //go:embed catalog.json
@@ -26,7 +27,10 @@ func NewRepository() (ports.Repository, error) {
 	return &repository{catalog: catalog}, nil
 }
 
-func (r *repository) GetCatalog(_ context.Context) (domain.Catalog, error) {
+func (r *repository) GetCatalog(ctx context.Context) (catalog domain.Catalog, err error) {
+	_, op := logging.Start(ctx, "catalogRepo.GetCatalog")
+	defer op.End(&err)
+
 	result := domain.Catalog{
 		Directions: append([]domain.Direction(nil), r.catalog.Directions...),
 		Jobs:       make([]domain.Job, len(r.catalog.Jobs)),

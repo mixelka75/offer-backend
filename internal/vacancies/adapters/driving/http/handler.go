@@ -6,6 +6,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"offer-backend/internal/shared/adapters/driving/httpx"
+	"offer-backend/internal/shared/logging"
 	"offer-backend/internal/vacancies/core/domain"
 	"offer-backend/internal/vacancies/core/ports"
 )
@@ -18,7 +19,10 @@ func NewHandler(svc ports.Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-func (h *Handler) List(c fiber.Ctx) error {
+func (h *Handler) List(c fiber.Ctx) (err error) {
+	ctx, op := logging.Start(c.Context(), "vacanciesHandler.List")
+	defer op.End(&err)
+
 	var filter domain.ListFilter
 	if err := c.Bind().Query(&filter); err != nil {
 		return domain.ErrBadFilter
@@ -28,7 +32,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 		return domain.ErrBadFilter
 	}
 
-	result, err := h.svc.List(c.Context(), filter)
+	result, err := h.svc.List(ctx, filter)
 	if err != nil {
 		return err
 	}
@@ -36,8 +40,11 @@ func (h *Handler) List(c fiber.Ctx) error {
 	return httpx.JSON(c, http.StatusOK, result)
 }
 
-func (h *Handler) Get(c fiber.Ctx) error {
-	result, err := h.svc.Get(c.Context(), c.Params("id"))
+func (h *Handler) Get(c fiber.Ctx) (err error) {
+	ctx, op := logging.Start(c.Context(), "vacanciesHandler.Get")
+	defer op.End(&err)
+
+	result, err := h.svc.Get(ctx, c.Params("id"))
 	if err != nil {
 		return err
 	}
@@ -45,8 +52,11 @@ func (h *Handler) Get(c fiber.Ctx) error {
 	return httpx.JSON(c, http.StatusOK, result)
 }
 
-func (h *Handler) Regions(c fiber.Ctx) error {
-	result, err := h.svc.Regions(c.Context())
+func (h *Handler) Regions(c fiber.Ctx) (err error) {
+	ctx, op := logging.Start(c.Context(), "vacanciesHandler.Regions")
+	defer op.End(&err)
+
+	result, err := h.svc.Regions(ctx)
 	if err != nil {
 		return err
 	}

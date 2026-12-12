@@ -15,6 +15,7 @@ import (
 
 	"offer-backend/config"
 	"offer-backend/internal/shared/adapters/driving/httpx"
+	"offer-backend/internal/shared/logging"
 )
 
 type Server struct {
@@ -37,6 +38,7 @@ func NewServer(cfg *config.Config, db *sqlx.DB, logger *slog.Logger) *Server {
 		TrustProxy:       trustProxy,
 		TrustProxyConfig: fiber.TrustProxyConfig{Proxies: cfg.Server.TrustedProxies},
 	})
+	app.Use(httpx.RequestLog(logger))
 
 	return &Server{fiber: app, cfg: cfg, db: db, logger: logger}
 }
@@ -91,8 +93,11 @@ type healthResponse struct {
 	Model        string `json:"model"`
 }
 
-func (s *Server) health(c fiber.Ctx) error {
-	if err := s.db.PingContext(c.Context()); err != nil {
+func (s *Server) health(c fiber.Ctx) (err error) {
+	ctx, op := logging.Start(c.Context(), "serverHandler.health")
+	defer op.End(&err)
+
+	if err = s.db.PingContext(ctx); err != nil {
 		return fmt.Errorf("initx.health.Ping: %w", err)
 	}
 

@@ -12,6 +12,7 @@ import (
 	"offer-backend/internal/resumeimport/core/domain"
 	"offer-backend/internal/resumeimport/core/ports"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 )
 
 const bytesPerMiB = 1024 * 1024
@@ -31,7 +32,10 @@ func NewExtractor(cfg Config) ports.TextExtractor {
 	return &extractor{cfg: cfg}
 }
 
-func (e *extractor) Extract(ctx context.Context, fileName string, content []byte) (string, error) {
+func (e *extractor) Extract(ctx context.Context, fileName string, content []byte) (text string, err error) {
+	ctx, op := logging.Start(ctx, "documentExtractor.Extract")
+	defer op.End(&err)
+
 	if len(content) == 0 || int64(len(content)) > e.cfg.Limits.MaxFileBytes {
 		return "", e.errFileSize()
 	}

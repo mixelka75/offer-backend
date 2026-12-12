@@ -10,6 +10,7 @@ import (
 	"offer-backend/config"
 	"offer-backend/db/migrations"
 	"offer-backend/internal/initx"
+	"offer-backend/internal/shared/logging"
 	"offer-backend/pkg/postgres"
 )
 
@@ -24,24 +25,26 @@ func main() {
 		os.Exit(healthcheck())
 	}
 
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	var level slog.LevelVar
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: &level}))
 	slog.SetDefault(logger)
 
-	if err := run(logger); err != nil {
-		logger.Error("server stopped with error", slog.Any("error", err))
+	cfg, err := config.Load()
+	if err == nil {
+		level.Set(cfg.Server.LogLevel)
+		err = run(cfg, logger)
+	}
+	if err != nil {
+		logger.Error("server stopped with error", logging.Error(err))
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger) (err error) {
-	cfg, err := config.Load()
-	if err != nil {
-		return err
-	}
-
+func run(cfg *config.Config, logger *slog.Logger) (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), startupTimeout)
 	defer cancel()
 
+	ctx = logging.WithLogger(ctx, logger)
 	db, err := postgres.Open(ctx, postgres.Config{DSN: cfg.Postgres.DSN, MaxConns: cfg.Postgres.MaxConns})
 	if err != nil {
 		return err
@@ -49,7 +52,7 @@ func run(logger *slog.Logger) (err error) {
 
 	defer func() {
 		if closeErr := db.Close(); closeErr != nil {
-			logger.Error("postgres close", slog.Any("error", closeErr))
+			logger.Error("postgres close", logging.Error(closeErr))
 		}
 	}()
 

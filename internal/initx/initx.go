@@ -24,6 +24,7 @@ import (
 	importHTTPAPI "offer-backend/internal/resumeimport/adapters/driving/http"
 	importDomain "offer-backend/internal/resumeimport/core/domain"
 	importService "offer-backend/internal/resumeimport/core/service"
+	"offer-backend/internal/shared/logging"
 	vacanciesPgRepository "offer-backend/internal/vacancies/adapters/driven/postgres"
 	vacanciesSource "offer-backend/internal/vacancies/adapters/driven/trudvsem"
 	vacanciesHTTPAPI "offer-backend/internal/vacancies/adapters/driving/http"
@@ -117,6 +118,8 @@ type workers struct {
 }
 
 func (w workers) start(ctx context.Context, logger *slog.Logger) {
+	ctx = logging.WithLogger(ctx, logger)
+
 	go runStaleRecovery(ctx, w.coach, logger)
 
 	if w.vacancies != nil {
@@ -130,7 +133,7 @@ func runStaleRecovery(ctx context.Context, svc coachPorts.Service, logger *slog.
 
 	for {
 		if err := svc.RecoverStale(ctx); err != nil && ctx.Err() == nil {
-			logger.ErrorContext(ctx, "initx.runStaleRecovery", slog.Any("error", err))
+			logger.ErrorContext(ctx, "initx.runStaleRecovery", logging.Error(err))
 		}
 
 		select {
@@ -144,7 +147,7 @@ func runStaleRecovery(ctx context.Context, svc coachPorts.Service, logger *slog.
 func runVacancySync(ctx context.Context, svc vacanciesPorts.Service, interval time.Duration, logger *slog.Logger) {
 	wait, err := svc.UntilNextSync(ctx)
 	if err != nil && ctx.Err() == nil {
-		logger.ErrorContext(ctx, "initx.runVacancySync.UntilNextSync", slog.Any("error", err))
+		logger.ErrorContext(ctx, "initx.runVacancySync.UntilNextSync", logging.Error(err))
 	}
 
 	timer := time.NewTimer(wait)
@@ -166,7 +169,7 @@ func runVacancySync(ctx context.Context, svc vacanciesPorts.Service, interval ti
 
 		attrs := []any{slog.Any("report", report), slog.Duration("took", time.Since(started))}
 		if syncErr != nil {
-			logger.WarnContext(ctx, "vacancies sync finished with errors", append(attrs, slog.Any("error", syncErr))...)
+			logger.WarnContext(ctx, "vacancies sync finished with errors", append(attrs, logging.Error(syncErr))...)
 		} else {
 			logger.InfoContext(ctx, "vacancies synced", attrs...)
 		}

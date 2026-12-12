@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	careerdomain "offer-backend/internal/career/core/domain"
 	"offer-backend/internal/coach/core/domain"
 	"offer-backend/internal/coach/core/ports"
+	"offer-backend/internal/shared/logging"
 )
 
 const (
@@ -101,6 +103,9 @@ type chatResponse struct {
 }
 
 func (c *client) Complete(ctx context.Context, prompt domain.Prompt) (result domain.Completion, err error) {
+	ctx, op := logging.Start(ctx, "openrouter.Complete")
+	defer op.End(&err)
+
 	payload, err := c.payload(prompt)
 	if err != nil {
 		return result, err
@@ -122,6 +127,8 @@ func (c *client) Complete(ctx context.Context, prompt domain.Prompt) (result dom
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
+		logging.Logger(ctx).WarnContext(ctx, "OpenRouter rejected request", slog.Int("status", resp.StatusCode))
+
 		return result, domain.ErrProviderRejected
 	}
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
+	"offer-backend/internal/shared/logging"
 	"offer-backend/internal/vacancies/core/domain"
 	"offer-backend/internal/vacancies/core/ports"
 	"offer-backend/pkg/postgres"
@@ -69,6 +70,9 @@ func (r vacancyRow) toDomain() (v domain.Vacancy, err error) {
 }
 
 func (p *pgRepo) Upsert(ctx context.Context, vacancies []domain.Vacancy, syncedAt time.Time) (err error) {
+	ctx, op := logging.Start(ctx, "vacanciesRepo.Upsert")
+	defer op.End(&err)
+
 	tx, err := p.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("pgRepo.Upsert.Begin: %w", err)
@@ -103,7 +107,10 @@ func (p *pgRepo) Upsert(ctx context.Context, vacancies []domain.Vacancy, syncedA
 	return nil
 }
 
-func (p *pgRepo) DeleteSyncedBefore(ctx context.Context, before time.Time) (int64, error) {
+func (p *pgRepo) DeleteSyncedBefore(ctx context.Context, before time.Time) (deleted int64, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesRepo.DeleteSyncedBefore")
+	defer op.End(&err)
+
 	res, err := p.db.ExecContext(ctx, queryDeleteSyncedBefore, before)
 	if err != nil {
 		return 0, fmt.Errorf("pgRepo.DeleteSyncedBefore: %w", err)
@@ -117,7 +124,10 @@ func (p *pgRepo) DeleteSyncedBefore(ctx context.Context, before time.Time) (int6
 	return n, nil
 }
 
-func (p *pgRepo) LastSyncedAt(ctx context.Context) (time.Time, error) {
+func (p *pgRepo) LastSyncedAt(ctx context.Context) (syncedAt time.Time, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesRepo.LastSyncedAt")
+	defer op.End(&err)
+
 	var last sql.NullTime
 	if err := p.db.GetContext(ctx, &last, querySelectLastSyncedAt); err != nil {
 		return time.Time{}, fmt.Errorf("pgRepo.LastSyncedAt: %w", err)
@@ -127,6 +137,9 @@ func (p *pgRepo) LastSyncedAt(ctx context.Context) (time.Time, error) {
 }
 
 func (p *pgRepo) List(ctx context.Context, f domain.ListFilter) (result []domain.Vacancy, total int, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesRepo.List")
+	defer op.End(&err)
+
 	pattern := ""
 	if q := strings.TrimSpace(f.Query); q != "" {
 		pattern = "%" + likeEscaper.Replace(q) + "%"
@@ -161,6 +174,9 @@ func (p *pgRepo) List(ctx context.Context, f domain.ListFilter) (result []domain
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 func (p *pgRepo) Get(ctx context.Context, id string) (v domain.Vacancy, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesRepo.Get")
+	defer op.End(&err)
+
 	var row vacancyRow
 
 	err = p.db.GetContext(ctx, &row, querySelectVacancy, id)
@@ -176,6 +192,9 @@ func (p *pgRepo) Get(ctx context.Context, id string) (v domain.Vacancy, err erro
 }
 
 func (p *pgRepo) Regions(ctx context.Context) (result []domain.Region, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesRepo.Regions")
+	defer op.End(&err)
+
 	result = []domain.Region{}
 	if err = p.db.SelectContext(ctx, &result, querySelectRegions); err != nil {
 		return nil, fmt.Errorf("pgRepo.Regions: %w", err)

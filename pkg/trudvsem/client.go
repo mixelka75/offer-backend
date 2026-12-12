@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-resty/resty/v2"
+
+	"offer-backend/internal/shared/logging"
 )
 
 const (
@@ -84,6 +87,9 @@ type SearchResult struct {
 }
 
 func (c *Client) Search(ctx context.Context, p SearchParams) (result SearchResult, err error) {
+	ctx, op := logging.Start(ctx, "trudvsem.Search")
+	defer op.End(&err)
+
 	if p.PerPage <= 0 || p.PerPage > MaxPerPage {
 		p.PerPage = MaxPerPage
 	}
@@ -113,6 +119,8 @@ func (c *Client) Search(ctx context.Context, p SearchParams) (result SearchResul
 	}
 
 	if resp.IsError() {
+		logging.Logger(ctx).DebugContext(ctx, "vacancies source returned an HTTP error", slog.Int("status", resp.StatusCode()))
+
 		return result, fmt.Errorf("trudvsem.Search(text: %s, page: %d): http %d: %w",
 			p.Text, p.Page, resp.StatusCode(), ErrAPI)
 	}
@@ -123,6 +131,8 @@ func (c *Client) Search(ctx context.Context, p SearchParams) (result SearchResul
 	}
 
 	if body.Status != http.StatusOK {
+		logging.Logger(ctx).DebugContext(ctx, "vacancies source returned an API error", slog.Int64("status", int64(body.Status)))
+
 		return result, fmt.Errorf("trudvsem.Search(text: %s, page: %d): status %d %q: %w",
 			p.Text, p.Page, body.Status, body.Meta.Error, ErrAPI)
 	}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"offer-backend/internal/shared/logging"
 	"offer-backend/internal/vacancies/core/domain"
 	"offer-backend/internal/vacancies/core/ports"
 )
@@ -26,6 +27,9 @@ func New(repo ports.PGRepository, source ports.Source, cfg domain.SyncConfig) po
 }
 
 func (s *Service) List(ctx context.Context, filter domain.ListFilter) (result domain.Page, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesService.List")
+	defer op.End(&err)
+
 	if filter.Direction != "" && !domain.KnownDirection(filter.Direction) {
 		return result, domain.ErrUnknownDirection
 	}
@@ -46,15 +50,24 @@ func (s *Service) List(ctx context.Context, filter domain.ListFilter) (result do
 	return domain.Page{Items: items, Total: total, Page: filter.Page, PerPage: filter.PerPage}, nil
 }
 
-func (s *Service) Get(ctx context.Context, id string) (domain.Vacancy, error) {
+func (s *Service) Get(ctx context.Context, id string) (vacancy domain.Vacancy, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesService.Get")
+	defer op.End(&err)
+
 	return s.repo.Get(ctx, id)
 }
 
-func (s *Service) Regions(ctx context.Context) ([]domain.Region, error) {
+func (s *Service) Regions(ctx context.Context) (regions []domain.Region, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesService.Regions")
+	defer op.End(&err)
+
 	return s.repo.Regions(ctx)
 }
 
-func (s *Service) UntilNextSync(ctx context.Context) (time.Duration, error) {
+func (s *Service) UntilNextSync(ctx context.Context) (wait time.Duration, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesService.UntilNextSync")
+	defer op.End(&err)
+
 	last, err := s.repo.LastSyncedAt(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("vacanciesService.UntilNextSync: %w", err)
@@ -68,6 +81,9 @@ func (s *Service) UntilNextSync(ctx context.Context) (time.Duration, error) {
 }
 
 func (s *Service) Sync(ctx context.Context) (report domain.SyncReport, err error) {
+	ctx, op := logging.Start(ctx, "vacanciesService.Sync")
+	defer op.End(&err)
+
 	startedAt := s.now()
 	modifiedFrom := startedAt.Add(-s.cfg.MaxAge)
 	seen := map[string]bool{}

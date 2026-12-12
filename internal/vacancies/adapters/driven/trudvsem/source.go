@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"offer-backend/internal/shared/logging"
 	"offer-backend/internal/vacancies/core/domain"
 	"offer-backend/internal/vacancies/core/ports"
 	"offer-backend/pkg/trudvsem"
@@ -21,6 +22,9 @@ func NewSource(client *trudvsem.Client) ports.Source {
 }
 
 func (s *source) Search(ctx context.Context, q domain.SourceQuery) (result []domain.Vacancy, err error) {
+	ctx, op := logging.Start(ctx, "trudvsemSource.Search")
+	defer op.End(&err)
+
 	page, err := s.client.Search(ctx, trudvsem.SearchParams{
 		Text: q.Text, ModifiedFrom: q.ModifiedFrom, Page: q.Page, PerPage: q.PerPage,
 	})

@@ -6,6 +6,7 @@ import (
 
 	"offer-backend/internal/catalog/core/domain"
 	"offer-backend/internal/catalog/core/ports"
+	"offer-backend/internal/shared/logging"
 )
 
 type Service struct {
@@ -16,11 +17,17 @@ func New(repo ports.Repository) ports.Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) GetCatalog(ctx context.Context) (domain.Catalog, error) {
+func (s *Service) GetCatalog(ctx context.Context) (catalog domain.Catalog, err error) {
+	ctx, op := logging.Start(ctx, "catalogService.GetCatalog")
+	defer op.End(&err)
+
 	return s.repo.GetCatalog(ctx)
 }
 
 func (s *Service) GetJob(ctx context.Context, id string) (result domain.Job, err error) {
+	ctx, op := logging.Start(ctx, "catalogService.GetJob")
+	defer op.End(&err)
+
 	catalog, err := s.repo.GetCatalog(ctx)
 	if err != nil {
 		return result, fmt.Errorf("catalogService.GetJob.GetCatalog(id: %s): %w", id, err)
@@ -36,6 +43,9 @@ func (s *Service) GetJob(ctx context.Context, id string) (result domain.Job, err
 }
 
 func (s *Service) DirectionIDs(ctx context.Context) (ids []string, err error) {
+	ctx, op := logging.Start(ctx, "catalogService.DirectionIDs")
+	defer op.End(&err)
+
 	catalog, err := s.repo.GetCatalog(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("catalogService.DirectionIDs.GetCatalog: %w", err)

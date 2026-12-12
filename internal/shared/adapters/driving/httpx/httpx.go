@@ -7,11 +7,13 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 )
 
 const defaultErrorMessage = "Не удалось выполнить запрос"
@@ -76,33 +78,78 @@ func StatusOf(err error) int {
 	return http.StatusInternalServerError
 }
 
-func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
-	return func(c fiber.Ctx, err error) error {
-		var fiberErr *fiber.Error
-		if errors.As(err, &fiberErr) {
-			return JSON(c, fiberErr.Code, ErrorBody{Error: fiberErr.Message})
+type requestStartKey struct{}
+
+func RequestLog(logger *slog.Logger) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		requestLogger := logger.With(slog.String("request_id", shareddomain.NewID()))
+		c.SetContext(logging.WithLogger(c.Context(), requestLogger))
+		started := time.Now()
+		c.Locals(requestStartKey{}, started)
+
+		if err := c.Next(); err != nil {
+			return err
 		}
 
-		status := StatusOf(err)
-		message, ok := shareddomain.UserMessage(err)
+		level := slog.LevelInfo
+		route := requestRoute(c)
+		if route == "/health" {
+			level = slog.LevelDebug
+		}
+		requestLogger.LogAttrs(c.Context(), level, "request completed",
+			slog.String("method", c.Method()),
+			slog.String("route", route),
+			slog.Int("status", c.Response().StatusCode()),
+			slog.Duration("duration", time.Since(started)),
+		)
 
-		if !ok {
+		return nil
+	}
+}
+
+func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
+	return func(c fiber.Ctx, err error) error {
+		status := StatusOf(err)
+		message, expected := shareddomain.UserMessage(err)
+		if !expected {
 			message = defaultErrorMessage
 		}
 
+		var fiberErr *fiber.Error
+		if errors.As(err, &fiberErr) {
+			status, message = fiberErr.Code, fiberErr.Message
+		}
+
+		level := slog.LevelInfo
 		if status >= http.StatusInternalServerError {
-			level := slog.LevelError
-			if ok {
+			level = slog.LevelError
+			if expected {
 				level = slog.LevelWarn
 			}
-
-			logger.Log(c.Context(), level, "request failed",
-				slog.String("method", c.Method()),
-				slog.String("path", c.Path()),
-				slog.Any("error", err),
-			)
 		}
+
+		requestLogger := logger
+		attrs := []slog.Attr{
+			slog.String("method", c.Method()),
+			slog.String("route", requestRoute(c)),
+			slog.Int("status", status),
+			logging.Error(err),
+		}
+		if started, ok := c.Locals(requestStartKey{}).(time.Time); ok {
+			requestLogger = logging.Logger(c.Context())
+			attrs = append(attrs, slog.Duration("duration", time.Since(started)))
+		}
+		requestLogger.LogAttrs(c.Context(), level, "request failed", attrs...)
 
 		return JSON(c, status, ErrorBody{Error: message})
 	}
+}
+
+func requestRoute(c fiber.Ctx) string {
+	route := c.Route()
+	if route.Method == c.Method() && len(route.Handlers) > 0 {
+		return route.Path
+	}
+
+	return ""
 }

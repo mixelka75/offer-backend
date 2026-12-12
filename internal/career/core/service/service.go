@@ -11,6 +11,7 @@ import (
 	catalogdomain "offer-backend/internal/catalog/core/domain"
 	catalogports "offer-backend/internal/catalog/core/ports"
 	shareddomain "offer-backend/internal/shared/core/domain"
+	"offer-backend/internal/shared/logging"
 )
 
 type Service struct {
@@ -23,6 +24,9 @@ func New(pgRepo ports.PGRepository, catalog catalogports.Service) ports.Service 
 }
 
 func (s *Service) GetState(ctx context.Context) (state domain.State, err error) {
+	ctx, op := logging.Start(ctx, "careerService.GetState")
+	defer op.End(&err)
+
 	principal, err := shareddomain.RequirePrincipal(ctx)
 	if err != nil {
 		return state, err
@@ -41,6 +45,9 @@ func (s *Service) ExecuteCommand(
 	kind domain.CommandKind,
 	cmd domain.Command,
 ) (state domain.State, err error) {
+	ctx, op := logging.Start(ctx, "careerService.ExecuteCommand")
+	defer op.End(&err)
+
 	principal, err := shareddomain.RequirePrincipal(ctx)
 	if err != nil {
 		return state, err
@@ -70,6 +77,9 @@ func (s *Service) ExecuteCommand(
 }
 
 func (s *Service) FindJob(ctx context.Context, state domain.State, id string) (job domain.Job, err error) {
+	ctx, op := logging.Start(ctx, "careerService.FindJob")
+	defer op.End(&err)
+
 	for _, j := range state.Jobs {
 		if j.ID == id {
 			return j, nil
